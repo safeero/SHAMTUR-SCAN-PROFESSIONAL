@@ -37,6 +37,185 @@ class ShamturScanApp extends StatelessWidget {
           centerTitle: true,
         ),
       ),
+      
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({super.key});
+
+  void openPage(BuildContext context, String page) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AccessPage(title: page),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.car_repair,
+                  color: cyanColor,
+                  size: 76,
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'SHAMTUR SCAN',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: cyanColor,
+                    fontSize: 27,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const Text(
+                  'PROFESSIONAL',
+                  style: TextStyle(
+                    color: purpleColor,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 3,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'نظام احترافي لفحص وتشخيص السيارات',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: mutedColor),
+                ),
+                const SizedBox(height: 30),
+                _welcomeFeature(Icons.car_repair, 'تشخيص أعطال السيارات'),
+                _welcomeFeature(Icons.monitor_heart, 'عرض بيانات المحرك الحية'),
+                _welcomeFeature(Icons.battery_charging_full, 'فحص بطاريات السيارات الهجينة'),
+                _welcomeFeature(Icons.build, 'وظائف الصيانة والخدمة'),
+                const SizedBox(height: 28),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => openPage(context, 'تسجيل الدخول'),
+                    child: const Text('تسجيل الدخول'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => openPage(context, 'اشتراك جديد'),
+                    child: const Text('اشتراك جديد'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => openPage(context, 'تفعيل اشتراك موجود'),
+                    child: const Text('تفعيل اشتراك موجود'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('التجربة المجانية'),
+                          content: const Text(
+                            'التجربة المجانية لمدة 24 ساعة ستتوفر بعد ربط التطبيق بالخادم والتحقق من أهلية الجهاز.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('حسنًا'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    child: const Text('تجربة مجانية لمدة 24 ساعة'),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'التجربة المجانية مرة واحدة لكل جهاز',
+                  style: TextStyle(
+                    color: mutedColor,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _welcomeFeature(IconData icon, String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, color: cyanColor, size: 21),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AccessPage extends StatelessWidget {
+  const AccessPage({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline, color: cyanColor, size: 48),
+              const SizedBox(height: 18),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'سيتم تجهيز هذه الخدمة وربطها بنظام الحسابات والترخيص الآمن في المرحلة التالية.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: mutedColor, height: 1.6),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
       home: const WelcomeScreen(),
     );
   }
