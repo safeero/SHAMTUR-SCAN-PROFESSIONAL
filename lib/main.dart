@@ -12,6 +12,13 @@ const Color cyanColor = Color(0xFF35DFFF);
 const Color purpleColor = Color(0xFF7566D9);
 const Color mutedColor = Color(0xFF9BAAC2);
 
+// اختيار طريقة الاتصال لا يعني أن الجهاز متصل فعلياً.
+final ValueNotifier<String> connectionType =
+    ValueNotifier<String>('Bluetooth');
+
+final ValueNotifier<bool> deviceConnected =
+    ValueNotifier<bool>(false);
+
 class ShamturScanApp extends StatelessWidget {
   const ShamturScanApp({super.key});
 
@@ -93,8 +100,7 @@ class HomeScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                      const PlaceholderScreen(title: 'Settings'),
+                  builder: (_) => const SettingsScreen(),
                 ),
               );
             },
@@ -122,38 +128,52 @@ class HomeScreen extends StatelessWidget {
                   end: Alignment.bottomRight,
                 ),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'PROFESSIONAL DIAGNOSTIC SYSTEM',
                     style: TextStyle(
                       color: Color(0xFF62E8FF),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  SizedBox(height: 14),
-                  Text(
+                  const SizedBox(height: 14),
+                  const Text(
                     'Vehicle: Not selected',
                     style: TextStyle(fontSize: 16),
                   ),
-                  SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.bluetooth_disabled,
-                        color: Colors.orange,
-                        size: 18,
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text('OBD2 / VCI: Not connected'),
-                      ),
-                    ],
+                  const SizedBox(height: 12),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: deviceConnected,
+                    builder: (context, connected, _) {
+                      return Row(
+                        children: [
+                          Icon(
+                            connected
+                                ? Icons.bluetooth_connected
+                                : Icons.bluetooth_disabled,
+                            color: connected
+                                ? Colors.greenAccent
+                                : Colors.orange,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              connected
+                                  ? 'OBD2 / VCI: Connected'
+                                  : 'OBD2 / VCI: Not connected',
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                  SizedBox(height: 10),
-                  Text(
-                    'Demo status only • No real vehicle connection',
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Connection selection is available. '
+                    'Real device communication is not enabled yet.',
                     style: TextStyle(
                       color: Colors.orangeAccent,
                       fontSize: 12,
@@ -184,10 +204,10 @@ class HomeScreen extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final module = modules[index];
-
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => openModule(context, module.title),
+                  onTap: () =>
+                      openModule(context, module.title),
                   child: Container(
                     decoration: BoxDecoration(
                       color: panelColor,
@@ -235,6 +255,175 @@ class HomeScreen extends StatelessWidget {
                 height: 150,
                 fit: BoxFit.cover,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// SETTINGS SCREEN
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  static const methods = [
+    ('Bluetooth', Icons.bluetooth),
+    ('USB', Icons.usb),
+    ('Wi-Fi', Icons.wifi),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('SETTINGS'),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _sectionHeader(
+              Icons.settings,
+              'CONNECTION SETTINGS',
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: panelColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Select connection method',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Choose how your diagnostic interface '
+                    'will connect to the application.',
+                    style: TextStyle(
+                      color: mutedColor,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ValueListenableBuilder<String>(
+                    valueListenable: connectionType,
+                    builder: (context, selected, _) {
+                      return Column(
+                        children: methods.map((method) {
+                          final name = method.$1;
+                          final icon = method.$2;
+
+                          return RadioListTile<String>(
+                            value: name,
+                            groupValue: selected,
+                            activeColor: cyanColor,
+                            secondary: Icon(
+                              icon,
+                              color: cyanColor,
+                            ),
+                            title: Text(name),
+                            subtitle: Text(
+                              name == 'Bluetooth'
+                                  ? 'Wireless Bluetooth devices'
+                                  : name == 'USB'
+                                      ? 'USB diagnostic interfaces'
+                                      : 'Wi-Fi diagnostic interfaces',
+                              style: const TextStyle(
+                                color: mutedColor,
+                                fontSize: 11,
+                              ),
+                            ),
+                            onChanged: (value) {
+                              if (value != null) {
+                                connectionType.value = value;
+                                deviceConnected.value = false;
+                              }
+                            },
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            _sectionHeader(
+              Icons.devices,
+              'DEVICE STATUS',
+            ),
+            const SizedBox(height: 12),
+            _infoPanel(
+              children: [
+                ValueListenableBuilder<String>(
+                  valueListenable: connectionType,
+                  builder: (context, method, _) {
+                    return _InfoRow(
+                      icon: Icons.settings_input_component,
+                      label: 'Selected method',
+                      value: method,
+                    );
+                  },
+                ),
+                const Divider(color: Colors.white12),
+                ValueListenableBuilder<bool>(
+                  valueListenable: deviceConnected,
+                  builder: (context, connected, _) {
+                    return _InfoRow(
+                      icon: Icons.circle,
+                      label: 'Device status',
+                      value: connected
+                          ? 'Connected'
+                          : 'Not connected',
+                    );
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _notice(
+              'The connection methods are currently '
+              'selection options only. Device discovery, '
+              'pairing and data communication require '
+              'compatible hardware drivers and protocols.',
+            ),
+            const SizedBox(height: 22),
+            _sectionHeader(
+              Icons.info_outline,
+              'APPLICATION INFORMATION',
+            ),
+            const SizedBox(height: 12),
+            _infoPanel(
+              children: const [
+                _InfoRow(
+                  icon: Icons.apps,
+                  label: 'Application',
+                  value: 'SHAMTUR SCAN',
+                ),
+                Divider(color: Colors.white12),
+                _InfoRow(
+                  icon: Icons.verified,
+                  label: 'Version',
+                  value: '1.0.0',
+                ),
+                Divider(color: Colors.white12),
+                _InfoRow(
+                  icon: Icons.language,
+                  label: 'Platform',
+                  value: 'Android / Windows planned',
+                ),
+              ],
             ),
           ],
         ),
@@ -297,43 +486,53 @@ class DtcDiagnosticsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _infoPanel(
-              children: const [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.bluetooth_disabled,
-                      color: Colors.orangeAccent,
-                      size: 24,
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'OBD2 / VCI',
+              children: [
+                ValueListenableBuilder<String>(
+                  valueListenable: connectionType,
+                  builder: (context, method, _) {
+                    return _InfoRow(
+                      icon: method == 'Bluetooth'
+                          ? Icons.bluetooth
+                          : method == 'USB'
+                              ? Icons.usb
+                              : Icons.wifi,
+                      label: 'Connection method',
+                      value: method,
+                    );
+                  },
+                ),
+                const Divider(color: Colors.white12),
+                ValueListenableBuilder<bool>(
+                  valueListenable: deviceConnected,
+                  builder: (context, connected, _) {
+                    return Row(
+                      children: [
+                        Icon(
+                          connected
+                              ? Icons.check_circle
+                              : Icons.bluetooth_disabled,
+                          color: connected
+                              ? Colors.greenAccent
+                              : Colors.orangeAccent,
+                          size: 23,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            connected
+                                ? 'Device connected'
+                                : 'Device not connected',
                             style: TextStyle(
+                              color: connected
+                                  ? Colors.greenAccent
+                                  : Colors.orangeAccent,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Device not connected',
-                            style: TextStyle(
-                              color: Colors.orangeAccent,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.circle,
-                      color: Colors.orange,
-                      size: 11,
-                    ),
-                  ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -370,8 +569,9 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Connect a compatible OBD2 / VCI device '
-                    'to read real vehicle diagnostic trouble codes.',
+                    'A compatible OBD2 / VCI device and '
+                    'working communication driver are '
+                    'required to read real vehicle codes.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: mutedColor,
@@ -400,7 +600,7 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Scanning unavailable • OBD2 not connected',
+                    'Scanning unavailable • No active device driver',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.orangeAccent,
@@ -416,83 +616,41 @@ class DtcDiagnosticsScreen extends StatelessWidget {
               'DIAGNOSTIC TROUBLE CODES',
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                vertical: 28,
-                horizontal: 16,
-              ),
-              decoration: BoxDecoration(
-                color: panelColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.white12,
+            _infoPanel(
+              children: const [
+                Icon(
+                  Icons.inbox_outlined,
+                  color: mutedColor,
+                  size: 42,
                 ),
-              ),
-              child: const Column(
-                children: [
-                  Icon(
-                    Icons.inbox_outlined,
+                SizedBox(height: 12),
+                Text(
+                  'NO DIAGNOSTIC DATA',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'No fault codes have been retrieved. '
+                  'Real results will appear here after '
+                  'a successful vehicle scan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
                     color: mutedColor,
-                    size: 42,
+                    fontSize: 12,
+                    height: 1.5,
                   ),
-                  SizedBox(height: 12),
-                  Text(
-                    'NO DIAGNOSTIC DATA',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'No fault codes have been retrieved. '
-                    'Connect to a vehicle and perform a scan '
-                    'to display actual results here.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: mutedColor,
-                      fontSize: 12,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
             const SizedBox(height: 22),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF302719),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.orange.withOpacity(0.5),
-                ),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: Colors.orangeAccent,
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'DEMO MODE: This screen does not '
-                      'communicate with a real vehicle yet. '
-                      'No fault codes are being generated '
-                      'or cleared.',
-                      style: TextStyle(
-                        color: Colors.orangeAccent,
-                        fontSize: 12,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            _notice(
+              'DEVELOPMENT MODE: This screen does not '
+              'communicate with a real vehicle yet. '
+              'No fault codes are generated or cleared.',
             ),
-            const SizedBox(height: 20),
           ],
         ),
       ),
@@ -539,6 +697,39 @@ Widget _infoPanel({required List<Widget> children}) {
   );
 }
 
+Widget _notice(String message) {
+  return Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFF302719),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Colors.orange.withOpacity(0.5),
+      ),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.info_outline,
+          color: Colors.orangeAccent,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(
+              color: Colors.orangeAccent,
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _InfoRow extends StatelessWidget {
   const _InfoRow({
     required this.icon,
@@ -569,11 +760,14 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
