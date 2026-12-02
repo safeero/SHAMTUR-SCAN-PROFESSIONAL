@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 void main() {
@@ -12,8 +13,11 @@ const Color purpleColor = Color(0xFF7566D9);
 const Color mutedColor = Color(0xFF9BAAC2);
 
 // اختيار طريقة الاتصال لا يعني أن الجهاز متصل فعلياً.
-final ValueNotifier<String> connectionType = ValueNotifier<String>('Bluetooth');
-final ValueNotifier<bool> deviceConnected = ValueNotifier<bool>(false);
+final ValueNotifier<String> connectionType =
+    ValueNotifier<String>('Bluetooth');
+
+final ValueNotifier<bool> deviceConnected =
+    ValueNotifier<bool>(false);
 
 class ShamturScanApp extends StatelessWidget {
   const ShamturScanApp({super.key});
@@ -37,7 +41,11 @@ class ShamturScanApp extends StatelessWidget {
           centerTitle: true,
         ),
       ),
-      
+      home: const WelcomeScreen(),
+    );
+  }
+}
+
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -216,179 +224,6 @@ class AccessPage extends StatelessWidget {
     );
   }
 }
-      home: const WelcomeScreen(),
-    );
-  }
-}
-
-class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
-
-  void openPage(BuildContext context, String page) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AccessPage(title: page),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.car_repair, color: cyanColor, size: 76),
-                const SizedBox(height: 18),
-                const Text(
-                  'SHAMTUR SCAN',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: cyanColor,
-                    fontSize: 27,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
-                  ),
-                ),
-                const Text(
-                  'PROFESSIONAL',
-                  style: TextStyle(
-                    color: purpleColor,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 3,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'نظام احترافي لفحص وتشخيص السيارات',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: mutedColor),
-                ),
-                const SizedBox(height: 30),
-                _welcomeFeature(Icons.car_repair, 'تشخيص أعطال السيارات'),
-                _welcomeFeature(Icons.monitor_heart, 'عرض بيانات المحرك الحية'),
-                _welcomeFeature(Icons.battery_charging_full, 'فحص بطاريات السيارات الهجينة'),
-                _welcomeFeature(Icons.build, 'وظائف الصيانة والخدمة'),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => openPage(context, 'تسجيل الدخول'),
-                    child: const Text('تسجيل الدخول'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => openPage(context, 'اشتراك جديد'),
-                    child: const Text('اشتراك جديد'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => openPage(context, 'تفعيل اشتراك موجود'),
-                    child: const Text('تفعيل اشتراك موجود'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonal(
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('التجربة المجانية'),
-                          content: const Text(
-                            'التجربة المجانية لمدة 24 ساعة ستتوفر بعد ربط التطبيق بالخادم والتحقق من أهلية الجهاز.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('حسنًا'),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    child: const Text('تجربة مجانية لمدة 24 ساعة'),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'التجربة المجانية مرة واحدة لكل جهاز',
-                  style: TextStyle(color: mutedColor, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static Widget _welcomeFeature(IconData icon, String title) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Icon(icon, color: cyanColor, size: 21),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(title, style: const TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class AccessPage extends StatelessWidget {
-  const AccessPage({super.key, required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_outline, color: cyanColor, size: 48),
-              const SizedBox(height: 18),
-              Text(
-                title,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'سيتم تجهيز هذه الخدمة وربطها بنظام الحسابات والترخيص الآمن في المرحلة التالية.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: mutedColor, height: 1.6),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
 
   static const modules = <({String title, IconData icon})>[
     (title: 'DTC Diagnostics', icon: Icons.car_repair),
@@ -407,9 +242,19 @@ class HomeScreen extends StatelessWidget {
 
   void openModule(BuildContext context, String title) {
     if (title == 'DTC Diagnostics') {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const DtcDiagnosticsScreen()));
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const DtcDiagnosticsScreen(),
+        ),
+      );
     } else {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => PlaceholderScreen(title: title)));
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PlaceholderScreen(title: title),
+        ),
+      );
     }
   }
 
@@ -417,11 +262,24 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SHAMTUR SCAN', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.4)),
+        title: const Text(
+          'SHAMTUR SCAN',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.4,
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: 'Settings',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const SettingsScreen(),
+                ),
+              );
+            },
             icon: const Icon(Icons.settings_outlined),
           ),
         ],
@@ -434,55 +292,131 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: cyanColor.withOpacity(0.65)),
-                gradient: const LinearGradient(colors: [Color(0xFF142B49), Color(0xFF17112F)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                border: Border.all(
+                  color: cyanColor.withOpacity(0.65),
+                ),
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF142B49),
+                    Color(0xFF17112F),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('PROFESSIONAL DIAGNOSTIC SYSTEM', style: TextStyle(color: Color(0xFF62E8FF), fontWeight: FontWeight.bold)),
+                  const Text(
+                    'PROFESSIONAL DIAGNOSTIC SYSTEM',
+                    style: TextStyle(
+                      color: Color(0xFF62E8FF),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 14),
-                  const Text('Vehicle: Not selected', style: TextStyle(fontSize: 16)),
+                  const Text(
+                    'Vehicle: Not selected',
+                    style: TextStyle(fontSize: 16),
+                  ),
                   const SizedBox(height: 12),
                   ValueListenableBuilder<bool>(
                     valueListenable: deviceConnected,
-                    builder: (context, connected, _) => Row(
-                      children: [
-                        Icon(connected ? Icons.bluetooth_connected : Icons.bluetooth_disabled, color: connected ? Colors.greenAccent : Colors.orange, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(connected ? 'OBD2 / VCI: Connected' : 'OBD2 / VCI: Not connected')),
-                      ],
-                    ),
+                    builder: (context, connected, _) {
+                      return Row(
+                        children: [
+                          Icon(
+                            connected
+                                ? Icons.bluetooth_connected
+                                : Icons.bluetooth_disabled,
+                            color: connected
+                                ? Colors.greenAccent
+                                : Colors.orange,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              connected
+                                  ? 'OBD2 / VCI: Connected'
+                                  : 'OBD2 / VCI: Not connected',
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 10),
-                  const Text('Connection selection is available. Real device communication is not enabled yet.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+                  const Text(
+                    'Connection selection is available. '
+                    'Real device communication is not enabled yet.',
+                    style: TextStyle(
+                      color: Colors.orangeAccent,
+                      fontSize: 12,
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            const Text('DIAGNOSTIC & PROGRAMMING MODULES', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.7)),
+            const Text(
+              'DIAGNOSTIC & PROGRAMMING MODULES',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.7,
+              ),
+            ),
             const SizedBox(height: 12),
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: modules.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.28),
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 1.28,
+              ),
               itemBuilder: (context, index) {
                 final module = modules[index];
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => openModule(context, module.title),
+                  onTap: () =>
+                      openModule(context, module.title),
                   child: Container(
-                    decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: purpleColor.withOpacity(0.7))),
+                    decoration: BoxDecoration(
+                      color: panelColor,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: purpleColor.withOpacity(0.7),
+                      ),
+                    ),
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(module.icon, color: cyanColor, size: 30),
+                        Icon(
+                          module.icon,
+                          color: cyanColor,
+                          size: 30,
+                        ),
                         const SizedBox(height: 10),
-                        Text(module.title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(
+                          module.title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 5),
-                        const Text('Open Module', style: TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+                        const Text(
+                          'Open Module',
+                          style: TextStyle(
+                            color: Colors.orangeAccent,
+                            fontSize: 11,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -490,7 +424,14 @@ class HomeScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 18),
-            ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('assets/images/vehicle_image_details.webp', height: 150, fit: BoxFit.cover)),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                'assets/images/vehicle_image_details.webp',
+                height: 150,
+                fit: BoxFit.cover,
+              ),
+            ),
           ],
         ),
       ),
@@ -498,81 +439,176 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+// SETTINGS SCREEN
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-  static const methods = [('Bluetooth', Icons.bluetooth), ('USB', Icons.usb), ('Wi-Fi', Icons.wifi)];
+
+  static const methods = [
+    ('Bluetooth', Icons.bluetooth),
+    ('USB', Icons.usb),
+    ('Wi-Fi', Icons.wifi),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SETTINGS')),
+      appBar: AppBar(
+        title: const Text('SETTINGS'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _sectionHeader(Icons.settings, 'CONNECTION SETTINGS'),
+            _sectionHeader(
+              Icons.settings,
+              'CONNECTION SETTINGS',
+            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12)),
+              decoration: BoxDecoration(
+                color: panelColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white12),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select connection method', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const Text(
+                    'Select connection method',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  const Text('Choose how your diagnostic interface will connect to the application.', style: TextStyle(color: mutedColor, fontSize: 12)),
+                  const Text(
+                    'Choose how your diagnostic interface '
+                    'will connect to the application.',
+                    style: TextStyle(
+                      color: mutedColor,
+                      fontSize: 12,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   ValueListenableBuilder<String>(
                     valueListenable: connectionType,
-                    builder: (context, selected, _) => Column(
-                      children: methods.map((method) {
-                        final name = method.$1;
-                        return RadioListTile<String>(
-                          value: name,
-                          groupValue: selected,
-                          activeColor: cyanColor,
-                          secondary: Icon(method.$2, color: cyanColor),
-                          title: Text(name),
-                          subtitle: Text(name == 'Bluetooth' ? 'Wireless Bluetooth devices' : name == 'USB' ? 'USB diagnostic interfaces' : 'Wi-Fi diagnostic interfaces', style: const TextStyle(color: mutedColor, fontSize: 11)),
-                          onChanged: (value) {
-                            if (value != null) {
-                              connectionType.value = value;
-                              deviceConnected.value = false;
-                            }
-                          },
-                        );
-                      }).toList(),
-                    ),
+                    builder: (context, selected, _) {
+                      return Column(
+                        children: methods.map((method) {
+                          final name = method.$1;
+                          final icon = method.$2;
+
+                          return RadioListTile<String>(
+                            value: name,
+                            groupValue: selected,
+                            activeColor: cyanColor,
+                            secondary: Icon(
+                              icon,
+                              color: cyanColor,
+                            ),
+                            title: Text(name),
+                            subtitle: Text(
+                              name == 'Bluetooth'
+                                  ? 'Wireless Bluetooth devices'
+                                  : name == 'USB'
+                                      ? 'USB diagnostic interfaces'
+                                      : 'Wi-Fi diagnostic interfaces',
+                              style: const TextStyle(
+                                color: mutedColor,
+                                fontSize: 11,
+                              ),
+                            ),
+                            onChanged: (value) {
+                              if (value != null) {
+                                connectionType.value = value;
+                                deviceConnected.value = false;
+                              }
+                            },
+                          );
+                        }).toList(),
+                      );
+                    },
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 22),
-            _sectionHeader(Icons.devices, 'DEVICE STATUS'),
+            _sectionHeader(
+              Icons.devices,
+              'DEVICE STATUS',
+            ),
             const SizedBox(height: 12),
-            _infoPanel(children: [
-              ValueListenableBuilder<String>(valueListenable: connectionType, builder: (context, method, _) => _InfoRow(icon: Icons.settings_input_component, label: 'Selected method', value: method)),
-              const Divider(color: Colors.white12),
-              ValueListenableBuilder<bool>(valueListenable: deviceConnected, builder: (context, connected, _) => _InfoRow(icon: Icons.circle, label: 'Device status', value: connected ? 'Connected' : 'Not connected')),
-            ]),
+            _infoPanel(
+              children: [
+                ValueListenableBuilder<String>(
+                  valueListenable: connectionType,
+                  builder: (context, method, _) {
+                    return _InfoRow(
+                      icon: Icons.settings_input_component,
+                      label: 'Selected method',
+                      value: method,
+                    );
+                  },
+                ),
+                const Divider(color: Colors.white12),
+                ValueListenableBuilder<bool>(
+                  valueListenable: deviceConnected,
+                  builder: (context, connected, _) {
+                    return _InfoRow(
+                      icon: Icons.circle,
+                      label: 'Device status',
+                      value: connected
+                          ? 'Connected'
+                          : 'Not connected',
+                    );
+                  },
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
-            _notice('The connection methods are currently selection options only. Device discovery, pairing and data communication require compatible hardware drivers and protocols.'),
+            _notice(
+              'The connection methods are currently '
+              'selection options only. Device discovery, '
+              'pairing and data communication require '
+              'compatible hardware drivers and protocols.',
+            ),
             const SizedBox(height: 22),
-            _sectionHeader(Icons.info_outline, 'APPLICATION INFORMATION'),
+            _sectionHeader(
+              Icons.info_outline,
+              'APPLICATION INFORMATION',
+            ),
             const SizedBox(height: 12),
-            _infoPanel(children: const [
-              _InfoRow(icon: Icons.apps, label: 'Application', value: 'SHAMTUR SCAN'),
-              Divider(color: Colors.white12),
-              _InfoRow(icon: Icons.verified, label: 'Version', value: '1.0.0'),
-              Divider(color: Colors.white12),
-              _InfoRow(icon: Icons.language, label: 'Platform', value: 'Android / Windows planned'),
-            ]),
+            _infoPanel(
+              children: const [
+                _InfoRow(
+                  icon: Icons.apps,
+                  label: 'Application',
+                  value: 'SHAMTUR SCAN',
+                ),
+                Divider(color: Colors.white12),
+                _InfoRow(
+                  icon: Icons.verified,
+                  label: 'Version',
+                  value: '1.0.0',
+                ),
+                Divider(color: Colors.white12),
+                _InfoRow(
+                  icon: Icons.language,
+                  label: 'Platform',
+                  value: 'Android / Windows planned',
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 }
+
+// DTC DIAGNOSTICS SCREEN
 
 class DtcDiagnosticsScreen extends StatelessWidget {
   const DtcDiagnosticsScreen({super.key});
@@ -580,58 +616,217 @@ class DtcDiagnosticsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('DTC DIAGNOSTICS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1))),
+      appBar: AppBar(
+        title: const Text(
+          'DTC DIAGNOSTICS',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _sectionHeader(Icons.car_repair, 'VEHICLE INFORMATION'),
+            _sectionHeader(
+              Icons.car_repair,
+              'VEHICLE INFORMATION',
+            ),
             const SizedBox(height: 12),
-            _infoPanel(children: const [
-              _InfoRow(icon: Icons.directions_car, label: 'Vehicle', value: 'Not selected'),
-              Divider(color: Colors.white12),
-              _InfoRow(icon: Icons.confirmation_number, label: 'VIN', value: 'Not available'),
-              Divider(color: Colors.white12),
-              _InfoRow(icon: Icons.speed, label: 'Mileage', value: 'Not available'),
-            ]),
+            _infoPanel(
+              children: const [
+                _InfoRow(
+                  icon: Icons.directions_car,
+                  label: 'Vehicle',
+                  value: 'Not selected',
+                ),
+                Divider(color: Colors.white12),
+                _InfoRow(
+                  icon: Icons.confirmation_number,
+                  label: 'VIN',
+                  value: 'Not available',
+                ),
+                Divider(color: Colors.white12),
+                _InfoRow(
+                  icon: Icons.speed,
+                  label: 'Mileage',
+                  value: 'Not available',
+                ),
+              ],
+            ),
             const SizedBox(height: 22),
-            _sectionHeader(Icons.bluetooth, 'DIAGNOSTIC CONNECTION'),
+            _sectionHeader(
+              Icons.bluetooth,
+              'DIAGNOSTIC CONNECTION',
+            ),
             const SizedBox(height: 12),
-            _infoPanel(children: [
-              ValueListenableBuilder<String>(valueListenable: connectionType, builder: (context, method, _) => _InfoRow(icon: method == 'Bluetooth' ? Icons.bluetooth : method == 'USB' ? Icons.usb : Icons.wifi, label: 'Connection method', value: method)),
-              const Divider(color: Colors.white12),
-              ValueListenableBuilder<bool>(valueListenable: deviceConnected, builder: (context, connected, _) => Row(children: [Icon(connected ? Icons.check_circle : Icons.bluetooth_disabled, color: connected ? Colors.greenAccent : Colors.orangeAccent, size: 23), const SizedBox(width: 12), Expanded(child: Text(connected ? 'Device connected' : 'Device not connected', style: TextStyle(color: connected ? Colors.greenAccent : Colors.orangeAccent, fontWeight: FontWeight.bold)))])),
-            ]),
+            _infoPanel(
+              children: [
+                ValueListenableBuilder<String>(
+                  valueListenable: connectionType,
+                  builder: (context, method, _) {
+                    return _InfoRow(
+                      icon: method == 'Bluetooth'
+                          ? Icons.bluetooth
+                          : method == 'USB'
+                              ? Icons.usb
+                              : Icons.wifi,
+                      label: 'Connection method',
+                      value: method,
+                    );
+                  },
+                ),
+                const Divider(color: Colors.white12),
+                ValueListenableBuilder<bool>(
+                  valueListenable: deviceConnected,
+                  builder: (context, connected, _) {
+                    return Row(
+                      children: [
+                        Icon(
+                          connected
+                              ? Icons.check_circle
+                              : Icons.bluetooth_disabled,
+                          color: connected
+                              ? Colors.greenAccent
+                              : Colors.orangeAccent,
+                          size: 23,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            connected
+                                ? 'Device connected'
+                                : 'Device not connected',
+                            style: TextStyle(
+                              color: connected
+                                  ? Colors.greenAccent
+                                  : Colors.orangeAccent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
             const SizedBox(height: 22),
-            _sectionHeader(Icons.document_scanner, 'FAULT CODE SCANNER'),
+            _sectionHeader(
+              Icons.document_scanner,
+              'FAULT CODE SCANNER',
+            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: purpleColor.withOpacity(0.65))),
-              child: Column(children: [
-                const Icon(Icons.manage_search, color: cyanColor, size: 54),
-                const SizedBox(height: 12),
-                const Text('READY FOR DIAGNOSTICS', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 8),
-                const Text('A compatible OBD2 / VCI device and working communication driver are required to read real vehicle codes.', textAlign: TextAlign.center, style: TextStyle(color: mutedColor, fontSize: 13, height: 1.5)),
-                const SizedBox(height: 18),
-                SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: null, icon: const Icon(Icons.search), label: const Text('SCAN VEHICLE'), style: FilledButton.styleFrom(backgroundColor: cyanColor, foregroundColor: bgColor, disabledBackgroundColor: Colors.blueGrey.shade800, disabledForegroundColor: Colors.white60, padding: const EdgeInsets.symmetric(vertical: 15)))),
-                const SizedBox(height: 10),
-                const Text('Scanning unavailable • No active device driver', textAlign: TextAlign.center, style: TextStyle(color: Colors.orangeAccent, fontSize: 11)),
-              ]),
+              decoration: BoxDecoration(
+                color: panelColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: purpleColor.withOpacity(0.65),
+                ),
+              ),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.manage_search,
+                    color: cyanColor,
+                    size: 54,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'READY FOR DIAGNOSTICS',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'A compatible OBD2 / VCI device and '
+                    'working communication driver are '
+                    'required to read real vehicle codes.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: mutedColor,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: null,
+                      icon: const Icon(Icons.search),
+                      label: const Text('SCAN VEHICLE'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: cyanColor,
+                        foregroundColor: bgColor,
+                        disabledBackgroundColor:
+                            Colors.blueGrey.shade800,
+                        disabledForegroundColor: Colors.white60,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Scanning unavailable • No active device driver',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.orangeAccent,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 22),
-            _sectionHeader(Icons.error_outline, 'DIAGNOSTIC TROUBLE CODES'),
+            _sectionHeader(
+              Icons.error_outline,
+              'DIAGNOSTIC TROUBLE CODES',
+            ),
             const SizedBox(height: 12),
-            _infoPanel(children: const [
-              Icon(Icons.inbox_outlined, color: mutedColor, size: 42),
-              SizedBox(height: 12),
-              Text('NO DIAGNOSTIC DATA', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-              SizedBox(height: 8),
-              Text('No fault codes have been retrieved. Real results will appear here after a successful vehicle scan.', textAlign: TextAlign.center, style: TextStyle(color: mutedColor, fontSize: 12, height: 1.5)),
-            ]),
+            _infoPanel(
+              children: const [
+                Icon(
+                  Icons.inbox_outlined,
+                  color: mutedColor,
+                  size: 42,
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'NO DIAGNOSTIC DATA',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'No fault codes have been retrieved. '
+                  'Real results will appear here after '
+                  'a successful vehicle scan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: mutedColor,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 22),
-            _notice('DEVELOPMENT MODE: This screen does not communicate with a real vehicle yet. No fault codes are generated or cleared.'),
+            _notice(
+              'DEVELOPMENT MODE: This screen does not '
+              'communicate with a real vehicle yet. '
+              'No fault codes are generated or cleared.',
+            ),
           ],
         ),
       ),
@@ -639,48 +834,173 @@ class DtcDiagnosticsScreen extends StatelessWidget {
   }
 }
 
-Widget _sectionHeader(IconData icon, String title) => Row(children: [Icon(icon, color: cyanColor, size: 21), const SizedBox(width: 9), Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5, fontSize: 14)))]);
+// REUSABLE UI COMPONENTS
 
-Widget _infoPanel({required List<Widget> children}) => Container(
-  padding: const EdgeInsets.all(16),
-  decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white12)),
-  child: Column(children: children),
-);
+Widget _sectionHeader(IconData icon, String title) {
+  return Row(
+    children: [
+      Icon(
+        icon,
+        color: cyanColor,
+        size: 21,
+      ),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+            fontSize: 14,
+          ),
+        ),
+      ),
+    ],
+  );
+}
 
-Widget _notice(String message) => Container(
-  padding: const EdgeInsets.all(14),
-  decoration: BoxDecoration(color: const Color(0xFF302719), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.orange.withOpacity(0.5))),
-  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.info_outline, color: Colors.orangeAccent), const SizedBox(width: 10), Expanded(child: Text(message, style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, height: 1.5)))]),
-);
+Widget _infoPanel({required List<Widget> children}) {
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: panelColor,
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: Colors.white12),
+    ),
+    child: Column(
+      children: children,
+    ),
+  );
+}
+
+Widget _notice(String message) {
+  return Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFF302719),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Colors.orange.withOpacity(0.5),
+      ),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.info_outline,
+          color: Colors.orangeAccent,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(
+              color: Colors.orangeAccent,
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label, required this.value});
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
   final IconData icon;
   final String label;
   final String value;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-    Icon(icon, color: cyanColor, size: 20),
-    const SizedBox(width: 12),
-    Expanded(child: Text(label, style: const TextStyle(color: mutedColor, fontSize: 13))),
-    Flexible(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-  ]);
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(
+          icon,
+          color: cyanColor,
+          size: 20,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: mutedColor,
+              fontSize: 13,
+            ),
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
+// OTHER MODULES
+
 class PlaceholderScreen extends StatelessWidget {
-  const PlaceholderScreen({super.key, required this.title});
+  const PlaceholderScreen({
+    super.key,
+    required this.title,
+  });
+
   final String title;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Icon(Icons.construction, color: cyanColor, size: 48),
-      const SizedBox(height: 16),
-      Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      const Text('This module is under development. Real vehicle functions are not enabled yet.', textAlign: TextAlign.center, style: TextStyle(color: mutedColor, height: 1.5)),
-    ]))),
-  );
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.construction,
+                color: cyanColor,
+                size: 48,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'This module is under development. '
+                'Real vehicle functions are not enabled yet.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: mutedColor,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
