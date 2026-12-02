@@ -46,135 +46,172 @@ class ShamturScanApp extends StatelessWidget {
   }
 }
 
-class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+class AccessPage extends StatefulWidget {
+  const AccessPage({
+    super.key,
+    required this.title,
+  });
 
-  void openPage(BuildContext context, String page) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AccessPage(title: page),
-      ),
-    );
+  final String title;
+
+  @override
+  State<AccessPage> createState() => _AccessPageState();
+}
+
+class _AccessPageState extends State<AccessPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _hidePassword = true;
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLogin = widget.title == 'تسجيل الدخول';
+
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(22),
+      appBar: AppBar(
+        title: Text(widget.title),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Icon(
-                  Icons.car_repair,
+                  Icons.lock_outline,
                   color: cyanColor,
-                  size: 76,
+                  size: 58,
                 ),
-                const SizedBox(height: 18),
-                const Text(
-                  'SHAMTUR SCAN',
+                const SizedBox(height: 20),
+                Text(
+                  widget.title,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
                     color: cyanColor,
-                    fontSize: 27,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
                   ),
-                ),
-                const Text(
-                  'PROFESSIONAL',
-                  style: TextStyle(
-                    color: purpleColor,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 3,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'نظام احترافي لفحص وتشخيص السيارات',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: mutedColor),
-                ),
-                const SizedBox(height: 30),
-                _welcomeFeature(
-                  Icons.car_repair,
-                  'تشخيص أعطال السيارات',
-                ),
-                _welcomeFeature(
-                  Icons.monitor_heart,
-                  'عرض بيانات المحرك الحية',
-                ),
-                _welcomeFeature(
-                  Icons.battery_charging_full,
-                  'فحص بطاريات السيارات الهجينة',
-                ),
-                _welcomeFeature(
-                  Icons.build,
-                  'وظائف الصيانة والخدمة',
                 ),
                 const SizedBox(height: 28),
+
+                const Text(
+                  'رقم الهاتف',
+                  style: TextStyle(color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  decoration: InputDecoration(
+                    hintText: 'مثال: +905xxxxxxxxx',
+                    prefixIcon: const Icon(Icons.phone),
+                    filled: true,
+                    fillColor: panelColor,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'يرجى إدخال رقم الهاتف';
+                    }
+                    if (value.trim().length < 8) {
+                      return 'رقم الهاتف غير مكتمل';
+                    }
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'كلمة المرور',
+                  style: TextStyle(color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _passwordController,
+                  obscureText: _hidePassword,
+                  decoration: InputDecoration(
+                    hintText: 'أدخل كلمة المرور',
+                    prefixIcon: const Icon(Icons.lock),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _hidePassword = !_hidePassword;
+                        });
+                      },
+                      icon: Icon(
+                        _hidePassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: panelColor,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'يرجى إدخال كلمة المرور';
+                    }
+                    if (value.length < 6) {
+                      return 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل';
+                    }
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 28),
+
                 SizedBox(
-                  width: double.infinity,
+                  height: 52,
                   child: FilledButton(
-                    onPressed: () =>
-                        openPage(context, 'تسجيل الدخول'),
-                    child: const Text('تسجيل الدخول'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () =>
-                        openPage(context, 'اشتراك جديد'),
-                    child: const Text('اشتراك جديد'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () =>
-                        openPage(context, 'تفعيل اشتراك موجود'),
-                    child: const Text('تفعيل اشتراك موجود'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonal(
                     onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('التجربة المجانية'),
-                          content: const Text(
-                            'التجربة المجانية لمدة 24 ساعة ستتوفر بعد ربط التطبيق بالخادم والتحقق من أهلية الجهاز.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('حسنًا'),
+                      if (_formKey.currentState!.validate()) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'تم التحقق من البيانات المدخلة. '
+                              'يلزم ربط خادم الحسابات لتسجيل الدخول الفعلي.',
                             ),
-                          ],
-                        ),
-                      );
+                          ),
+                        );
+                      }
                     },
-                    child: const Text(
-                      'تجربة مجانية لمدة 24 ساعة',
+                    child: Text(
+                      isLogin ? 'تسجيل الدخول' : 'متابعة',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+
+                const SizedBox(height: 16),
+
                 const Text(
-                  'التجربة المجانية مرة واحدة لكل جهاز',
+                  'سيتم ربط هذه الصفحة بخادم الحسابات والتحقق الآمن في المرحلة التالية.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: mutedColor,
-                    fontSize: 11,
+                    height: 1.6,
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -184,30 +221,8 @@ class WelcomeScreen extends StatelessWidget {
       ),
     );
   }
-
-  static Widget _welcomeFeature(
-    IconData icon,
-    String title,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Icon(icon, color: cyanColor, size: 21),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
-class AccessPage extends StatelessWidget {
   const AccessPage({
     super.key,
     required this.title,
