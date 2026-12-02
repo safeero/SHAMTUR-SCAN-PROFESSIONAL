@@ -100,15 +100,28 @@ class WelcomeScreen extends StatelessWidget {
                   style: TextStyle(color: mutedColor),
                 ),
                 const SizedBox(height: 30),
-                _welcomeFeature(Icons.car_repair, 'تشخيص أعطال السيارات'),
-                _welcomeFeature(Icons.monitor_heart, 'عرض بيانات المحرك الحية'),
-                _welcomeFeature(Icons.battery_charging_full, 'فحص بطاريات السيارات الهجينة'),
-                _welcomeFeature(Icons.build, 'وظائف الصيانة والخدمة'),
+                _welcomeFeature(
+                  Icons.car_repair,
+                  'تشخيص أعطال السيارات',
+                ),
+                _welcomeFeature(
+                  Icons.monitor_heart,
+                  'عرض بيانات المحرك الحية',
+                ),
+                _welcomeFeature(
+                  Icons.battery_charging_full,
+                  'فحص بطاريات السيارات الهجينة',
+                ),
+                _welcomeFeature(
+                  Icons.build,
+                  'وظائف الصيانة والخدمة',
+                ),
                 const SizedBox(height: 28),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () => openPage(context, 'تسجيل الدخول'),
+                    onPressed: () =>
+                        openPage(context, 'تسجيل الدخول'),
                     child: const Text('تسجيل الدخول'),
                   ),
                 ),
@@ -116,7 +129,8 @@ class WelcomeScreen extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () => openPage(context, 'اشتراك جديد'),
+                    onPressed: () =>
+                        openPage(context, 'اشتراك جديد'),
                     child: const Text('اشتراك جديد'),
                   ),
                 ),
@@ -124,7 +138,8 @@ class WelcomeScreen extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () => openPage(context, 'تفعيل اشتراك موجود'),
+                    onPressed: () =>
+                        openPage(context, 'تفعيل اشتراك موجود'),
                     child: const Text('تفعيل اشتراك موجود'),
                   ),
                 ),
@@ -149,7 +164,9 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       );
                     },
-                    child: const Text('تجربة مجانية لمدة 24 ساعة'),
+                    child: const Text(
+                      'تجربة مجانية لمدة 24 ساعة',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -168,7 +185,10 @@ class WelcomeScreen extends StatelessWidget {
     );
   }
 
-  static Widget _welcomeFeature(IconData icon, String title) {
+  static Widget _welcomeFeature(
+    IconData icon,
+    String title,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -188,7 +208,10 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class AccessPage extends StatelessWidget {
-  const AccessPage({super.key, required this.title});
+  const AccessPage({
+    super.key,
+    required this.title,
+  });
 
   final String title;
 
@@ -202,7 +225,11 @@ class AccessPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.lock_outline, color: cyanColor, size: 48),
+              const Icon(
+                Icons.lock_outline,
+                color: cyanColor,
+                size: 48,
+              ),
               const SizedBox(height: 18),
               Text(
                 title,
@@ -215,7 +242,10 @@ class AccessPage extends StatelessWidget {
               const Text(
                 'سيتم تجهيز هذه الخدمة وربطها بنظام الحسابات والترخيص الآمن في المرحلة التالية.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: mutedColor, height: 1.6),
+                style: TextStyle(
+                  color: mutedColor,
+                  height: 1.6,
+                ),
               ),
             ],
           ),
@@ -224,6 +254,9 @@ class AccessPage extends StatelessWidget {
     );
   }
 }
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
   static const modules = <({String title, IconData icon})>[
     (title: 'DTC Diagnostics', icon: Icons.car_repair),
@@ -380,6 +413,7 @@ class AccessPage extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final module = modules[index];
+
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () =>
