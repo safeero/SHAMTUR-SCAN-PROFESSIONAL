@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+bool firebaseInitialized = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -7,6 +10,7 @@ Future<void> main() async {
   // محاولة تهيئة Firebase دون منع التطبيق من الفتح عند غياب الإعدادات.
   try {
     await Firebase.initializeApp();
+    firebaseInitialized = true;
     debugPrint('Firebase initialized successfully.');
   } catch (error) {
     debugPrint('Firebase initialization skipped: $error');
@@ -235,26 +239,134 @@ class AccessPage extends StatefulWidget {
 
 class _AccessPageState extends State<AccessPage> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _hidePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (!firebaseInitialized) {
+      _showMessage(
+        'Firebase غير مهيأ. يجب إضافة إعدادات Firebase الخاصة بالتطبيق أولاً.',
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final isLogin = widget.title == 'تسجيل الدخول';
+    final isSignup = widget.title == 'اشتراك جديد';
+
+    try {
+      if (isSignup) {
+        final credential = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+
+        await credential.user?.sendEmailVerification();
+
+        _showMessage(
+          'تم إنشاء الحساب. أرسلنا رسالة تحقق إلى بريدك الإلكتروني. '
+          'افتح الرسالة وأكّد بريدك قبل تسجيل الدخول.',
+        );
+      } else {
+        final credential = await FirebaseAuth.instance
+            .signInWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+
+        final user = credential.user;
+        await user?.reload();
+
+        if (user != null && !user.emailVerified) {
+          await user.sendEmailVerification();
+          _showMessage(
+            'يجب تأكيد البريد الإلكتروني أولاً. أرسلنا لك رسالة تحقق جديدة.',
+          );
+          await FirebaseAuth.instance.signOut();
+        } else if (isLogin) {
+          _showMessage(
+            'تم تسجيل الدخول والتحقق من البريد بنجاح. '
+            'لكن الانتقال إلى وظائف التطبيق يتطلب التحقق من صلاحية الاشتراك.',
+          );
+        } else {
+          _showMessage(
+            'تم التحقق من الحساب. تفعيل الاشتراك يتطلب ربط نظام الاشتراكات '
+            'والتحقق من رمز أو صلاحية الاشتراك.',
+          );
+        }
+      }
+    } on FirebaseAuthException catch (error) {
+      String message;
+      switch (error.code) {
+        case 'email-already-in-use':
+          message = 'هذا البريد الإلكتروني مسجل مسبقاً.';
+          break;
+        case 'invalid-email':
+          message = 'صيغة البريد الإلكتروني غير صحيحة.';
+          break;
+        case 'weak-password':
+          message = 'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.';
+          break;
+        case 'user-not-found':
+        case 'wrong-password':
+        case 'invalid-credential':
+          message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+          break;
+        case 'too-many-requests':
+          message = 'محاولات كثيرة. حاول مرة أخرى لاحقاً.';
+          break;
+        case 'network-request-failed':
+          message = 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجدداً.';
+          break;
+        case 'operation-not-allowed':
+          message = 'تسجيل الدخول بالبريد غير مفعّل في إعدادات Firebase.';
+          break;
+        default:
+          message = 'تعذر إكمال العملية: ${error.message ?? error.code}';
+      }
+      _showMessage(message);
+    } catch (error) {
+      _showMessage('حدث خطأ غير متوقع: $error');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final isLogin = widget.title == 'تسجيل الدخول';
+    final isSignup = widget.title == 'اشتراك جديد';
+    final actionLabel = isLogin
+        ? 'تسجيل الدخول'
+        : isSignup
+            ? 'إنشاء حساب'
+            : 'التحقق من الحساب';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
-      ),
+      appBar: AppBar(title: Text(widget.title)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -280,17 +392,18 @@ class _AccessPageState extends State<AccessPage> {
                 ),
                 const SizedBox(height: 28),
                 const Text(
-                  'رقم الهاتف',
+                  'البريد الإلكتروني',
                   style: TextStyle(color: Colors.white),
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
                   textDirection: TextDirection.ltr,
+                  autocorrect: false,
                   decoration: InputDecoration(
-                    hintText: 'مثال: +905xxxxxxxxx',
-                    prefixIcon: const Icon(Icons.phone),
+                    hintText: 'example@email.com',
+                    prefixIcon: const Icon(Icons.email_outlined),
                     filled: true,
                     fillColor: panelColor,
                     border: OutlineInputBorder(
@@ -298,12 +411,13 @@ class _AccessPageState extends State<AccessPage> {
                     ),
                   ),
                   validator: (value) {
-                    if (value == null ||
-                        value.trim().isEmpty) {
-                      return 'يرجى إدخال رقم الهاتف';
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) {
+                      return 'يرجى إدخال البريد الإلكتروني';
                     }
-                    if (value.trim().length < 8) {
-                      return 'رقم الهاتف غير مكتمل';
+                    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                        .hasMatch(email)) {
+                      return 'يرجى إدخال بريد إلكتروني صحيح';
                     }
                     return null;
                   },
@@ -322,9 +436,7 @@ class _AccessPageState extends State<AccessPage> {
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: IconButton(
                       onPressed: () {
-                        setState(() {
-                          _hidePassword = !_hidePassword;
-                        });
+                        setState(() => _hidePassword = !_hidePassword);
                       },
                       icon: Icon(
                         _hidePassword
@@ -352,33 +464,34 @@ class _AccessPageState extends State<AccessPage> {
                 SizedBox(
                   height: 52,
                   child: FilledButton(
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'تم التحقق من البيانات المدخلة. '
-                              'يلزم ربط خادم الحسابات لتسجيل الدخول الفعلي.',
+                    onPressed: _isLoading ? null : _submit,
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(
+                            actionLabel,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                        );
-                      }
-                    },
-                    child: Text(
-                      isLogin ? 'تسجيل الدخول' : 'متابعة',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'سيتم ربط هذه الصفحة بخادم الحسابات والتحقق الآمن في المرحلة التالية.',
+                Text(
+                  isSignup
+                      ? 'سيتم إنشاء حساب باستخدام البريد الإلكتروني. '
+                          'يجب تأكيد البريد قبل تسجيل الدخول.'
+                      : 'يتم التحقق من البريد وكلمة المرور عبر Firebase. '
+                          'صلاحية الاشتراك والتجربة المجانية تحتاجان نظام '
+                          'اشتراكات منفصلاً.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: mutedColor,
                     height: 1.6,
                     fontSize: 12,
