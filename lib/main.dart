@@ -12,6 +12,7 @@ const Color cyanColor = Color(0xFF35DFFF);
 const Color purpleColor = Color(0xFF7566D9);
 const Color mutedColor = Color(0xFF9BAAC2);
 
+// اختيار طريقة الاتصال لا يعني أن الجهاز متصل فعلياً.
 final ValueNotifier<String> connectionType =
     ValueNotifier<String>('Bluetooth');
 
@@ -45,14 +46,16 @@ class ShamturScanApp extends StatelessWidget {
   }
 }
 
+// WELCOME SCREEN
+
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
-  void openAccess(BuildContext context, String title) {
+  void openPage(BuildContext context, String page) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => AccessPage(title: title),
+        builder: (_) => AccessPage(title: page),
       ),
     );
   }
@@ -65,152 +68,116 @@ class WelcomeScreen extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(22),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 25),
-                Container(
-                  width: 105,
-                  height: 105,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: panelColor,
-                    border: Border.all(
-                      color: cyanColor,
-                      width: 2,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.car_repair,
-                    size: 58,
-                    color: cyanColor,
-                  ),
+                const Icon(
+                  Icons.car_repair,
+                  color: cyanColor,
+                  size: 76,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
                 const Text(
                   'SHAMTUR SCAN',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 29,
+                    color: cyanColor,
+                    fontSize: 27,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 2,
-                    color: cyanColor,
                   ),
                 ),
-                const SizedBox(height: 7),
                 const Text(
-                  'PROFESSIONAL DIAGNOSTIC SYSTEM',
-                  textAlign: TextAlign.center,
+                  'PROFESSIONAL',
                   style: TextStyle(
-                    color: mutedColor,
-                    fontSize: 11,
-                    letterSpacing: 1,
+                    color: purpleColor,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 3,
                   ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'نظام احترافي لفحص وتشخيص السيارات',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: mutedColor),
                 ),
                 const SizedBox(height: 30),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(17),
-                  decoration: BoxDecoration(
-                    color: panelColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: purpleColor.withOpacity(0.6),
-                    ),
-                  ),
-                  child: const Column(
-                    children: [
-                      Text(
-                        'ADVANCED VEHICLE DIAGNOSTICS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: cyanColor,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 16),
-                      FeatureItem(
-                        icon: Icons.car_repair,
-                        title: 'Professional DTC Diagnostics',
-                      ),
-                      FeatureItem(
-                        icon: Icons.monitor_heart,
-                        title: 'Live Vehicle Data',
-                      ),
-                      FeatureItem(
-                        icon: Icons.battery_charging_full,
-                        title: 'EV / Hybrid Battery Analysis',
-                      ),
-                      FeatureItem(
-                        icon: Icons.memory,
-                        title: 'ECU Programming',
-                      ),
-                      FeatureItem(
-                        icon: Icons.settings,
-                        title: 'Advanced Service Functions',
-                      ),
-                    ],
-                  ),
+                _welcomeFeature(
+                  Icons.car_repair,
+                  'تشخيص أعطال السيارات',
                 ),
-                const SizedBox(height: 26),
-                _welcomeButton(
-                  context,
-                  'تسجيل الدخول',
-                  Icons.login,
-                  () => openAccess(context, 'تسجيل الدخول'),
+                _welcomeFeature(
+                  Icons.monitor_heart,
+                  'عرض بيانات المحرك الحية',
                 ),
-                const SizedBox(height: 12),
-                _welcomeButton(
-                  context,
-                  'اشتراك جديد',
-                  Icons.person_add_alt_1,
-                  () => openAccess(context, 'اشتراك جديد'),
+                _welcomeFeature(
+                  Icons.battery_charging_full,
+                  'فحص بطاريات السيارات الهجينة',
                 ),
-                const SizedBox(height: 12),
-                _welcomeButton(
-                  context,
-                  'تفعيل اشتراك موجود',
-                  Icons.verified_user_outlined,
-                  () => openAccess(context, 'تفعيل اشتراك موجود'),
+                _welcomeFeature(
+                  Icons.build,
+                  'وظائف الصيانة والخدمة',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 28),
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
                   child: FilledButton(
+                    onPressed: () =>
+                        openPage(context, 'تسجيل الدخول'),
+                    child: const Text('تسجيل الدخول'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () =>
+                        openPage(context, 'اشتراك جديد'),
+                    child: const Text('اشتراك جديد'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () =>
+                        openPage(context, 'تفعيل اشتراك موجود'),
+                    child: const Text('تفعيل اشتراك موجود'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'سيتم تفعيل التجربة المجانية بعد ربط خادم الترخيص.',
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('التجربة المجانية'),
+                          content: const Text(
+                            'التجربة المجانية لمدة 24 ساعة ستتوفر بعد ربط التطبيق بالخادم والتحقق من أهلية الجهاز.',
                           ),
+                          actions: [
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(context),
+                              child: const Text('حسنًا'),
+                            ),
+                          ],
                         ),
                       );
                     },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: purpleColor,
-                      foregroundColor: Colors.white,
-                    ),
                     child: const Text(
                       'تجربة مجانية لمدة 24 ساعة',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 25),
+                const SizedBox(height: 14),
                 const Text(
-                  'SHAMTUR SCAN PROFESSIONAL',
+                  'التجربة المجانية مرة واحدة لكل جهاز',
                   style: TextStyle(
                     color: mutedColor,
                     fontSize: 11,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Version 1.0.0',
-                  style: TextStyle(
-                    color: mutedColor,
-                    fontSize: 10,
                   ),
                 ),
               ],
@@ -220,54 +187,13 @@ class WelcomeScreen extends StatelessWidget {
       ),
     );
   }
-}
 
-Widget _welcomeButton(
-  BuildContext context,
-  String title,
-  IconData icon,
-  VoidCallback onPressed,
-) {
-  return SizedBox(
-    width: double.infinity,
-    height: 54,
-    child: FilledButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon),
-      label: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      style: FilledButton.styleFrom(
-        backgroundColor: panelColor,
-        foregroundColor: cyanColor,
-        side: BorderSide(
-          color: cyanColor.withOpacity(0.55),
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(13),
-        ),
-      ),
-    ),
-  );
-}
-
-class FeatureItem extends StatelessWidget {
-  const FeatureItem({
-    super.key,
-    required this.icon,
-    required this.title,
-  });
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
+  static Widget _welcomeFeature(
+    IconData icon,
+    String title,
+  ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Icon(icon, color: cyanColor, size: 21),
@@ -275,22 +201,16 @@ class FeatureItem extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Colors.white,
-              ),
+              style: const TextStyle(color: Colors.white),
             ),
-          ),
-          const Icon(
-            Icons.check_circle_outline,
-            color: Colors.greenAccent,
-            size: 17,
           ),
         ],
       ),
     );
   }
 }
+
+// ACCESS PAGE
 
 class AccessPage extends StatefulWidget {
   const AccessPage({
@@ -323,7 +243,9 @@ class _AccessPageState extends State<AccessPage> {
     final isLogin = widget.title == 'تسجيل الدخول';
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(
+        title: Text(widget.title),
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -348,14 +270,17 @@ class _AccessPageState extends State<AccessPage> {
                   ),
                 ),
                 const SizedBox(height: 28),
-                const Text('رقم الهاتف'),
+                const Text(
+                  'رقم الهاتف',
+                  style: TextStyle(color: Colors.white),
+                ),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
                   decoration: InputDecoration(
-                    hintText: '+905xxxxxxxxx',
+                    hintText: 'مثال: +905xxxxxxxxx',
                     prefixIcon: const Icon(Icons.phone),
                     filled: true,
                     fillColor: panelColor,
@@ -364,7 +289,8 @@ class _AccessPageState extends State<AccessPage> {
                     ),
                   ),
                   validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
+                    if (value == null ||
+                        value.trim().isEmpty) {
                       return 'يرجى إدخال رقم الهاتف';
                     }
                     if (value.trim().length < 8) {
@@ -374,7 +300,10 @@ class _AccessPageState extends State<AccessPage> {
                   },
                 ),
                 const SizedBox(height: 20),
-                const Text('كلمة المرور'),
+                const Text(
+                  'كلمة المرور',
+                  style: TextStyle(color: Colors.white),
+                ),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _passwordController,
@@ -416,10 +345,11 @@ class _AccessPageState extends State<AccessPage> {
                   child: FilledButton(
                     onPressed: () {
                       if (_formKey.currentState!.validate()) {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(
                           const SnackBar(
                             content: Text(
-                              'تم التحقق من البيانات. '
+                              'تم التحقق من البيانات المدخلة. '
                               'يلزم ربط خادم الحسابات لتسجيل الدخول الفعلي.',
                             ),
                           ),
@@ -428,13 +358,16 @@ class _AccessPageState extends State<AccessPage> {
                     },
                     child: Text(
                       isLogin ? 'تسجيل الدخول' : 'متابعة',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'سيتم ربط هذه الصفحة بخادم الحسابات '
-                  'والتحقق الآمن في المرحلة التالية.',
+                  'سيتم ربط هذه الصفحة بخادم الحسابات والتحقق الآمن في المرحلة التالية.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: mutedColor,
@@ -451,9 +384,7 @@ class _AccessPageState extends State<AccessPage> {
   }
 }
 
-// ======================================================
 // HOME SCREEN
-// ======================================================
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -616,9 +547,8 @@ class HomeScreen extends StatelessWidget {
 
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () {
-                    openModule(context, module.title);
-                  },
+                  onTap: () =>
+                      openModule(context, module.title),
                   child: Container(
                     decoration: BoxDecoration(
                       color: panelColor,
@@ -665,19 +595,6 @@ class HomeScreen extends StatelessWidget {
                 'assets/images/vehicle_image_details.webp',
                 height: 150,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    height: 150,
-                    color: panelColor,
-                    child: const Center(
-                      child: Icon(
-                        Icons.directions_car,
-                        color: cyanColor,
-                        size: 65,
-                      ),
-                    ),
-                  );
-                },
               ),
             ),
           ],
@@ -687,9 +604,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// ======================================================
 // SETTINGS SCREEN
-// ======================================================
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -858,21 +773,20 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+// DTC DIAGNOSTICS SCREEN
+
 class DtcDiagnosticsScreen extends StatelessWidget {
   const DtcDiagnosticsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: panelColor,
-        foregroundColor: Colors.white,
         title: const Text(
           'DTC DIAGNOSTICS',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
+            letterSpacing: 1,
           ),
         ),
       ),
@@ -881,90 +795,124 @@ class DtcDiagnosticsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             _sectionHeader(
-              Icons.directions_car,
+              Icons.car_repair,
               'VEHICLE INFORMATION',
             ),
+            const SizedBox(height: 12),
             _infoPanel(
               children: const [
                 _InfoRow(
+                  icon: Icons.directions_car,
                   label: 'Vehicle',
-                  value: 'Not identified',
+                  value: 'Not selected',
                 ),
+                Divider(color: Colors.white12),
                 _InfoRow(
+                  icon: Icons.confirmation_number,
                   label: 'VIN',
                   value: 'Not available',
                 ),
+                Divider(color: Colors.white12),
                 _InfoRow(
+                  icon: Icons.speed,
                   label: 'Mileage',
                   value: 'Not available',
                 ),
               ],
             ),
             const SizedBox(height: 22),
-
             _sectionHeader(
-              Icons.bluetooth_connected,
+              Icons.bluetooth,
               'DIAGNOSTIC CONNECTION',
             ),
+            const SizedBox(height: 12),
             _infoPanel(
               children: [
                 ValueListenableBuilder<String>(
                   valueListenable: connectionType,
-                  builder: (context, value, child) {
+                  builder: (context, method, _) {
                     return _InfoRow(
-                      label: 'Connection Type',
-                      value: value,
+                      icon: method == 'Bluetooth'
+                          ? Icons.bluetooth
+                          : method == 'USB'
+                              ? Icons.usb
+                              : Icons.wifi,
+                      label: 'Connection method',
+                      value: method,
                     );
                   },
                 ),
+                const Divider(color: Colors.white12),
                 ValueListenableBuilder<bool>(
                   valueListenable: deviceConnected,
-                  builder: (context, connected, child) {
-                    return _InfoRow(
-                      label: 'Device Status',
-                      value: connected ? 'Connected' : 'Disconnected',
-                      valueColor:
-                          connected ? Colors.greenAccent : Colors.orangeAccent,
+                  builder: (context, connected, _) {
+                    return Row(
+                      children: [
+                        Icon(
+                          connected
+                              ? Icons.check_circle
+                              : Icons.bluetooth_disabled,
+                          color: connected
+                              ? Colors.greenAccent
+                              : Colors.orangeAccent,
+                          size: 23,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            connected
+                                ? 'Device connected'
+                                : 'Device not connected',
+                            style: TextStyle(
+                              color: connected
+                                  ? Colors.greenAccent
+                                  : Colors.orangeAccent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
               ],
             ),
             const SizedBox(height: 22),
-
             _sectionHeader(
-              Icons.search,
+              Icons.document_scanner,
               'FAULT CODE SCANNER',
             ),
+            const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: panelColor,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: cyanColor.withOpacity(0.25),
+                  color: purpleColor.withOpacity(0.65),
                 ),
               ),
               child: Column(
                 children: [
                   const Icon(
-                    Icons.car_repair,
+                    Icons.manage_search,
                     color: cyanColor,
-                    size: 48,
+                    size: 54,
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'READY TO SCAN',
+                    'READY FOR DIAGNOSTICS',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
                       fontWeight: FontWeight.bold,
+                      fontSize: 16,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Connect a compatible OBD2 / VCI diagnostic '
-                    'device to begin scanning the vehicle.',
+                  const Text(
+                    'A compatible OBD2 / VCI device and '
+                    'working communication driver are '
+                    'required to read real vehicle codes.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: mutedColor,
@@ -977,21 +925,26 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: null,
-                      icon: const Icon(Icons.play_arrow),
+                      icon: const Icon(Icons.search),
                       label: const Text('SCAN VEHICLE'),
                       style: FilledButton.styleFrom(
                         backgroundColor: cyanColor,
                         foregroundColor: bgColor,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        disabledBackgroundColor:
+                            Colors.blueGrey.shade800,
+                        disabledForegroundColor: Colors.white60,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 15,
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Scanning unavailable - OBD2 integration required',
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Scanning unavailable • No active device driver',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: mutedColor,
+                      color: Colors.orangeAccent,
                       fontSize: 11,
                     ),
                   ),
@@ -999,52 +952,45 @@ class DtcDiagnosticsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-
             _sectionHeader(
-              Icons.warning_amber_rounded,
+              Icons.error_outline,
               'DIAGNOSTIC TROUBLE CODES',
             ),
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: panelColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.08),
+            const SizedBox(height: 12),
+            _infoPanel(
+              children: const [
+                Icon(
+                  Icons.inbox_outlined,
+                  color: mutedColor,
+                  size: 42,
                 ),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.inbox_outlined,
+                SizedBox(height: 12),
+                Text(
+                  'NO DIAGNOSTIC DATA',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'No fault codes have been retrieved. '
+                  'Real results will appear here after '
+                  'a successful vehicle scan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
                     color: mutedColor,
-                    size: 42,
+                    fontSize: 12,
+                    height: 1.5,
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'NO DIAGNOSTIC DATA',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'No fault codes are available yet.',
-                    style: TextStyle(
-                      color: mutedColor,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-
+            const SizedBox(height: 22),
             _notice(
-              'Development mode: Real vehicle diagnostics require '
-              'OBD2 hardware integration and communication protocols.',
+              'DEVELOPMENT MODE: This screen does not '
+              'communicate with a real vehicle yet. '
+              'No fault codes are generated or cleared.',
             ),
           ],
         ),
@@ -1053,45 +999,38 @@ class DtcDiagnosticsScreen extends StatelessWidget {
   }
 }
 
+// REUSABLE UI COMPONENTS
+
 Widget _sectionHeader(IconData icon, String title) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Row(
-      children: [
-        Icon(
-          icon,
-          color: cyanColor,
-          size: 20,
-        ),
-        const SizedBox(width: 9),
-        Text(
+  return Row(
+    children: [
+      Icon(
+        icon,
+        color: cyanColor,
+        size: 21,
+      ),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Text(
           title,
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 13,
             fontWeight: FontWeight.bold,
-            letterSpacing: 0.8,
+            letterSpacing: 0.5,
+            fontSize: 14,
           ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
-Widget _infoPanel({
-  required List<Widget> children,
-}) {
+Widget _infoPanel({required List<Widget> children}) {
   return Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: 15,
-      vertical: 6,
-    ),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: panelColor,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: Colors.white.withOpacity(0.08),
-      ),
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: Colors.white12),
     ),
     child: Column(
       children: children,
@@ -1103,10 +1042,10 @@ Widget _notice(String message) {
   return Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: purpleColor.withOpacity(0.12),
+      color: const Color(0xFF302719),
       borderRadius: BorderRadius.circular(12),
       border: Border.all(
-        color: purpleColor.withOpacity(0.35),
+        color: Colors.orange.withOpacity(0.5),
       ),
     ),
     child: Row(
@@ -1114,15 +1053,14 @@ Widget _notice(String message) {
       children: [
         const Icon(
           Icons.info_outline,
-          color: cyanColor,
-          size: 20,
+          color: Colors.orangeAccent,
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             message,
-            style: TextStyle(
-              color: mutedColor,
+            style: const TextStyle(
+              color: Colors.orangeAccent,
               fontSize: 12,
               height: 1.5,
             ),
@@ -1134,95 +1072,94 @@ Widget _notice(String message) {
 }
 
 class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? valueColor;
-
   const _InfoRow({
+    required this.icon,
     required this.label,
     required this.value,
-    this.valueColor,
   });
+
+  final IconData icon;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: mutedColor,
-                fontSize: 13,
-              ),
+    return Row(
+      children: [
+        Icon(
+          icon,
+          color: cyanColor,
+          size: 20,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: mutedColor,
+              fontSize: 13,
             ),
           ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                color: valueColor ?? Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class PlaceholderScreen extends StatelessWidget {
-  final String title;
+// OTHER MODULES
 
+class PlaceholderScreen extends StatelessWidget {
   const PlaceholderScreen({
     super.key,
     required this.title,
   });
 
+  final String title;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: panelColor,
-        foregroundColor: Colors.white,
         title: Text(title),
       ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(
                 Icons.construction,
                 color: cyanColor,
-                size: 58,
+                size: 48,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                'This module is under development.',
+              const SizedBox(height: 12),
+              const Text(
+                'This module is under development. '
+                'Real vehicle functions are not enabled yet.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: mutedColor,
-                  fontSize: 14,
+                  height: 1.5,
                 ),
               ),
             ],
