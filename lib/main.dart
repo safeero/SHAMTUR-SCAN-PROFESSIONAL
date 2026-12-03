@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 bool firebaseInitialized = false;
@@ -37,7 +37,7 @@ Future<void> main() async {
     firebaseInitialized = true;
     debugPrint('Firebase initialized successfully.');
   } catch (error) {
-    debugPrint('Firebase initialization skipped: $error');
+    debugPrint('Firebase initialization failed: $error');
   }
 
   try {
@@ -64,13 +64,13 @@ const Map<String, Map<String, String>> translations = {
     'feature_battery': 'فحص بطاريات السيارات الهجينة',
     'feature_service': 'وظائف الصيانة والخدمة',
     'login': 'تسجيل الدخول',
-    'signup': 'اشتراك جديد',
-    'activate': 'تفعيل اشتراك موجود',
+    'signup': 'إنشاء حساب جديد',
+    'activate': 'دخول الحساب',
     'trial': 'تجربة مجانية لمدة 24 ساعة',
     'trial_title': 'التجربة المجانية',
-    'trial_message': 'التجربة المجانية لمدة 24 ساعة ستتوفر بعد ربط التطبيق بالخادم والتحقق من أهلية الجهاز.',
+    'trial_message': 'التجربة المجانية لمدة 24 ساعة غير متاحة حالياً.',
     'ok': 'حسنًا',
-    'trial_once': 'التجربة المجانية مرة واحدة لكل جهاز',
+    'trial_once': 'يمكنك استخدام التطبيق مجاناً بعد تأكيد بريدك الإلكتروني',
     'language': 'اللغة',
     'settings': 'الإعدادات',
     'connection_settings': 'إعدادات الاتصال',
@@ -138,12 +138,12 @@ const Map<String, Map<String, String>> translations = {
     'enter_password': 'يرجى إدخال كلمة المرور',
     'short_password': 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل',
     'create_account': 'إنشاء حساب',
-    'verify_account': 'التحقق من الحساب',
+    'verify_account': 'تسجيل الدخول',
     'firebase_missing': 'Firebase غير مهيأ. يجب إضافة إعدادات Firebase الخاصة بالتطبيق أولاً.',
-    'signup_success': 'تم إنشاء الحساب. أرسلنا رسالة تحقق إلى بريدك الإلكتروني. افتح الرسالة وأكّد بريدك قبل تسجيل الدخول.',
+    'signup_success': 'تم إنشاء الحساب. أرسلنا رسالة تحقق إلى بريدك الإلكتروني. أكّد بريدك ثم سجّل الدخول.',
     'email_unverified': 'يجب تأكيد البريد الإلكتروني أولاً. أرسلنا لك رسالة تحقق جديدة.',
-    'login_success': 'تم تسجيل الدخول والتحقق من البريد بنجاح. لكن الانتقال إلى وظائف التطبيق يتطلب التحقق من صلاحية الاشتراك.',
-    'activation_message': 'تم التحقق من الحساب. تفعيل الاشتراك يتطلب ربط نظام الاشتراكات والتحقق من رمز أو صلاحية الاشتراك.',
+    'login_success': 'تم تسجيل الدخول بنجاح. أهلاً بك في SHAMTUR SCAN.',
+    'activation_message': 'تم تسجيل الدخول بنجاح.',
     'email_exists': 'هذا البريد الإلكتروني مسجل مسبقاً.',
     'bad_email': 'صيغة البريد الإلكتروني غير صحيحة.',
     'weak_password': 'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.',
@@ -152,8 +152,8 @@ const Map<String, Map<String, String>> translations = {
     'network_error': 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجدداً.',
     'operation_disabled': 'تسجيل الدخول بالبريد غير مفعّل في إعدادات Firebase.',
     'unexpected_error': 'حدث خطأ غير متوقع',
-    'signup_note': 'سيتم إنشاء حساب باستخدام البريد الإلكتروني. يجب تأكيد البريد قبل تسجيل الدخول.',
-    'login_note': 'يتم التحقق من البريد وكلمة المرور عبر Firebase. صلاحية الاشتراك والتجربة المجانية تحتاجان نظام اشتراكات منفصلاً.',
+    'signup_note': 'أنشئ حساباً باستخدام بريدك الإلكتروني، ثم أكّد البريد قبل تسجيل الدخول.',
+    'login_note': 'الدخول إلى التطبيق مجاني بعد تأكيد البريد الإلكتروني.',
   },
 
   'en': {
@@ -163,13 +163,13 @@ const Map<String, Map<String, String>> translations = {
     'feature_battery': 'EV and hybrid battery inspection',
     'feature_service': 'Maintenance and service functions',
     'login': 'Login',
-    'signup': 'New Subscription',
-    'activate': 'Activate Existing Subscription',
+    'signup': 'Create New Account',
+    'activate': 'Account Login',
     'trial': '24-Hour Free Trial',
     'trial_title': 'Free Trial',
-    'trial_message': 'The 24-hour free trial will be available after connecting the app to the server and verifying device eligibility.',
+    'trial_message': 'The 24-hour free trial is not currently available.',
     'ok': 'OK',
-    'trial_once': 'The free trial is available once per device',
+    'trial_once': 'Use the app for free after verifying your email',
     'language': 'Language',
     'settings': 'Settings',
     'connection_settings': 'Connection Settings',
@@ -237,12 +237,12 @@ const Map<String, Map<String, String>> translations = {
     'enter_password': 'Please enter your password',
     'short_password': 'Password must contain at least 6 characters',
     'create_account': 'Create Account',
-    'verify_account': 'Verify Account',
+    'verify_account': 'Login',
     'firebase_missing': 'Firebase is not initialized. Please add the Firebase configuration first.',
     'signup_success': 'Account created. A verification email has been sent. Please verify your email before logging in.',
     'email_unverified': 'Please verify your email first. A new verification email has been sent.',
-    'login_success': 'Login and email verification successful. Access to app functions still requires subscription validation.',
-    'activation_message': 'Account verified. Subscription activation requires a subscription system and subscription code validation.',
+    'login_success': 'Login successful. Welcome to SHAMTUR SCAN.',
+    'activation_message': 'Login successful.',
     'email_exists': 'This email address is already registered.',
     'bad_email': 'The email address is invalid.',
     'weak_password': 'Password is too weak. Use at least 6 characters.',
@@ -251,8 +251,8 @@ const Map<String, Map<String, String>> translations = {
     'network_error': 'Network connection failed. Check your connection and try again.',
     'operation_disabled': 'Email sign-in is not enabled in Firebase settings.',
     'unexpected_error': 'Unexpected error',
-    'signup_note': 'An account will be created using your email address. Email verification is required before login.',
-    'login_note': 'Email and password are verified through Firebase. Subscription access and the free trial require a separate subscription system.',
+    'signup_note': 'Create an account using your email address, then verify your email before logging in.',
+    'login_note': 'App access is free after email verification.',
   },
 
   'tr': {
@@ -262,13 +262,13 @@ const Map<String, Map<String, String>> translations = {
     'feature_battery': 'Elektrikli ve hibrit batarya kontrolü',
     'feature_service': 'Bakım ve servis fonksiyonları',
     'login': 'Giriş Yap',
-    'signup': 'Yeni Abonelik',
-    'activate': 'Mevcut Aboneliği Etkinleştir',
+    'signup': 'Yeni Hesap Oluştur',
+    'activate': 'Hesaba Giriş',
     'trial': '24 Saat Ücretsiz Deneme',
     'trial_title': 'Ücretsiz Deneme',
-    'trial_message': '24 saatlik ücretsiz deneme, uygulama sunucuya bağlandıktan ve cihaz uygunluğu doğrulandıktan sonra kullanılabilecektir.',
+    'trial_message': '24 saatlik ücretsiz deneme şu anda kullanılamıyor.',
     'ok': 'Tamam',
-    'trial_once': 'Ücretsiz deneme her cihaz için yalnızca bir kez kullanılabilir',
+    'trial_once': 'E-postanızı doğruladıktan sonra uygulamayı ücretsiz kullanabilirsiniz',
     'language': 'Dil',
     'settings': 'Ayarlar',
     'connection_settings': 'Bağlantı Ayarları',
@@ -336,12 +336,12 @@ const Map<String, Map<String, String>> translations = {
     'enter_password': 'Lütfen şifrenizi girin',
     'short_password': 'Şifre en az 6 karakterden oluşmalıdır',
     'create_account': 'Hesap Oluştur',
-    'verify_account': 'Hesabı Doğrula',
+    'verify_account': 'Giriş Yap',
     'firebase_missing': 'Firebase başlatılmadı. Önce Firebase yapılandırmasını ekleyin.',
     'signup_success': 'Hesap oluşturuldu. E-posta doğrulama mesajı gönderildi. Giriş yapmadan önce e-postanızı doğrulayın.',
     'email_unverified': 'Önce e-posta adresinizi doğrulayın. Yeni bir doğrulama e-postası gönderildi.',
-    'login_success': 'Giriş ve e-posta doğrulaması başarılı. Uygulama işlevlerine erişim için abonelik doğrulaması gereklidir.',
-    'activation_message': 'Hesap doğrulandı. Aboneliği etkinleştirmek için abonelik sistemi ve kod doğrulaması gereklidir.',
+    'login_success': 'Giriş başarılı. SHAMTUR SCAN uygulamasına hoş geldiniz.',
+    'activation_message': 'Giriş başarılı.',
     'email_exists': 'Bu e-posta adresi zaten kayıtlı.',
     'bad_email': 'E-posta adresi geçersiz.',
     'weak_password': 'Şifre çok zayıf. En az 6 karakter kullanın.',
@@ -350,8 +350,8 @@ const Map<String, Map<String, String>> translations = {
     'network_error': 'İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.',
     'operation_disabled': 'Firebase ayarlarında e-posta ile giriş etkin değil.',
     'unexpected_error': 'Beklenmeyen hata',
-    'signup_note': 'E-posta adresinizle bir hesap oluşturulacaktır. Giriş yapmadan önce e-posta doğrulaması gereklidir.',
-    'login_note': 'E-posta ve şifre Firebase üzerinden doğrulanır. Abonelik erişimi ve ücretsiz deneme için ayrı bir abonelik sistemi gerekir.',
+    'signup_note': 'E-posta adresinizle bir hesap oluşturun ve giriş yapmadan önce e-postanızı doğrulayın.',
+    'login_note': 'E-posta doğrulamasından sonra uygulamaya erişim ücretsizdir.',
   },
 };
 
@@ -626,6 +626,28 @@ class _AccessPageState extends State<AccessPage> {
     );
   }
 
+  // إنشاء ملف المستخدم في Firestore أو تحديث لغته فقط.
+  Future<void> _saveUserProfile(User user) async {
+    final userRef = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid);
+
+    final userDoc = await userRef.get();
+    final language = appLocale.value.languageCode;
+
+    if (!userDoc.exists) {
+      await userRef.set({
+        'email': user.email,
+        'createdAt': FieldValue.serverTimestamp(),
+        'language': language,
+      });
+    } else {
+      await userRef.update({
+        'language': language,
+      });
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -647,7 +669,14 @@ class _AccessPageState extends State<AccessPage> {
           password: password,
         );
 
-        await credential.user?.sendEmailVerification();
+        final newUser = credential.user;
+
+        if (newUser != null) {
+          await newUser.sendEmailVerification();
+        }
+
+        await FirebaseAuth.instance.signOut();
+
         _showMessage(tr(context, 'signup_success'));
       } else {
         final credential = await FirebaseAuth.instance
@@ -656,18 +685,43 @@ class _AccessPageState extends State<AccessPage> {
           password: password,
         );
 
-        final user = credential.user;
-        await user?.reload();
+        final initialUser = credential.user;
+        await initialUser?.reload();
 
-        if (user != null && !user.emailVerified) {
-          await user.sendEmailVerification();
-          _showMessage(tr(context, 'email_unverified'));
-          await FirebaseAuth.instance.signOut();
-        } else if (widget.mode == 'login') {
-          _showMessage(tr(context, 'login_success'));
-        } else {
-          _showMessage(tr(context, 'activation_message'));
+        // نعيد جلب المستخدم بعد reload للحصول على حالة التحقق المحدثة.
+        final user = FirebaseAuth.instance.currentUser;
+
+        if (user == null) {
+          _showMessage(tr(context, 'wrong_credentials'));
+          return;
         }
+
+        if (!user.emailVerified) {
+          await user.sendEmailVerification();
+          await FirebaseAuth.instance.signOut();
+
+          _showMessage(tr(context, 'email_unverified'));
+          return;
+        }
+
+        // تحديث رمز الدخول لضمان أحدث بيانات التحقق من البريد.
+        await user.getIdToken(true);
+
+        // حفظ ملف المستخدم في Firestore.
+        await _saveUserProfile(user);
+
+        if (!mounted) return;
+
+        _showMessage(tr(context, 'login_success'));
+
+        // فتح الصفحة الرئيسية بعد نجاح تسجيل الدخول والحفظ.
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const HomeScreen(),
+          ),
+          (route) => false,
+        );
       }
     } on FirebaseAuthException catch (error) {
       final messages = {
@@ -683,10 +737,15 @@ class _AccessPageState extends State<AccessPage> {
       };
 
       final key = messages[error.code];
+
       _showMessage(
         key != null
             ? tr(context, key)
             : '${tr(context, 'unexpected_error')}: ${error.message ?? error.code}',
+      );
+    } on FirebaseException catch (error) {
+      _showMessage(
+        '${tr(context, 'unexpected_error')}: ${error.message ?? error.code}',
       );
     } catch (error) {
       _showMessage('${tr(context, 'unexpected_error')}: $error');
@@ -796,8 +855,11 @@ class _AccessPageState extends State<AccessPage> {
                         : Text(
                             tr(
                               context,
-                              isSignup ? 'create_account' :
-                              widget.mode == 'login' ? 'login' : 'verify_account',
+                              isSignup
+                                  ? 'create_account'
+                                  : widget.mode == 'login'
+                                      ? 'login'
+                                      : 'verify_account',
                             ),
                             style: const TextStyle(
                               fontSize: 16,
@@ -922,7 +984,9 @@ class HomeScreen extends StatelessWidget {
                             connected
                                 ? Icons.bluetooth_connected
                                 : Icons.bluetooth_disabled,
-                            color: connected ? Colors.greenAccent : Colors.orange,
+                            color: connected
+                                ? Colors.greenAccent
+                                : Colors.orange,
                             size: 18,
                           ),
                           const SizedBox(width: 8),
@@ -1075,7 +1139,9 @@ class SettingsScreen extends StatelessWidget {
                           final icon = method.$2;
                           final descriptionKey = name == 'Bluetooth'
                               ? 'bluetooth_desc'
-                              : name == 'USB' ? 'usb_desc' : 'wifi_desc';
+                              : name == 'USB'
+                                  ? 'usb_desc'
+                                  : 'wifi_desc';
 
                           return RadioListTile<String>(
                             value: name,
@@ -1212,7 +1278,9 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                   builder: (context, method, _) => _InfoRow(
                     icon: method == 'Bluetooth'
                         ? Icons.bluetooth
-                        : method == 'USB' ? Icons.usb : Icons.wifi,
+                        : method == 'USB'
+                            ? Icons.usb
+                            : Icons.wifi,
                     label: tr(context, 'connection_method'),
                     value: method,
                   ),
@@ -1223,16 +1291,24 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                   builder: (context, connected, _) => Row(
                     children: [
                       Icon(
-                        connected ? Icons.check_circle : Icons.bluetooth_disabled,
-                        color: connected ? Colors.greenAccent : Colors.orangeAccent,
+                        connected
+                            ? Icons.check_circle
+                            : Icons.bluetooth_disabled,
+                        color: connected
+                            ? Colors.greenAccent
+                            : Colors.orangeAccent,
                         size: 23,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          tr(context, connected ? 'device_connected' : 'device_not_connected'),
+                          tr(context, connected
+                              ? 'device_connected'
+                              : 'device_not_connected'),
                           style: TextStyle(
-                            color: connected ? Colors.greenAccent : Colors.orangeAccent,
+                            color: connected
+                                ? Colors.greenAccent
+                                : Colors.orangeAccent,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -1259,13 +1335,20 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                   Text(
                     tr(context, 'ready'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     tr(context, 'scanner_desc'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: mutedColor, fontSize: 13, height: 1.5),
+                    style: const TextStyle(
+                      color: mutedColor,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   SizedBox(
@@ -1287,7 +1370,10 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                   Text(
                     tr(context, 'scan_unavailable'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.orangeAccent, fontSize: 11),
+                    style: const TextStyle(
+                      color: Colors.orangeAccent,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -1301,13 +1387,20 @@ class DtcDiagnosticsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   tr(context, 'no_data'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   tr(context, 'no_codes'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: mutedColor, fontSize: 12, height: 1.5),
+                  style: const TextStyle(
+                    color: mutedColor,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
                 ),
               ],
             ),
@@ -1438,7 +1531,10 @@ class PlaceholderScreen extends StatelessWidget {
               Text(
                 tr(context, titleKey),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
