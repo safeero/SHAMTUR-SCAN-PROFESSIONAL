@@ -1,11 +1,16 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp();
+  // محاولة تهيئة Firebase دون منع التطبيق من الفتح عند غياب الإعدادات.
+  try {
+    await Firebase.initializeApp();
+    debugPrint('Firebase initialized successfully.');
+  } catch (error) {
+    debugPrint('Firebase initialization skipped: $error');
+  }
 
   runApp(const ShamturScanApp());
 }
