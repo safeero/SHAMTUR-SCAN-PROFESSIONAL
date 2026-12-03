@@ -38,51 +38,128 @@ jobs:
           android = Path("android")
 
           settings = next(
-              (p for p in [android / "settings.gradle.kts", android / "settings.gradle"] if p.exists()),
+              (p for p in [
+                  android / "settings.gradle.kts",
+                  android / "settings.gradle"
+              ] if p.exists()),
               None
           )
+
           app = next(
-              (p for p in [android / "app" / "build.gradle.kts", android / "app" / "build.gradle"] if p.exists()),
+              (p for p in [
+                  android / "app" / "build.gradle.kts",
+                  android / "app" / "build.gradle"
+              ] if p.exists()),
               None
           )
 
           if settings is None or app is None:
-              raise SystemExit("Android Gradle files were not found.")
+              raise SystemExit("ERROR: Android Gradle files not found.")
 
           settings_text = settings.read_text()
           app_text = app.read_text()
 
-          if "com.google.gms.google-services" not in settings_text:
+          plugin_id = "com.google.gms.google-services"
+
+          if plugin_id not in settings_text:
               if settings.suffix == ".kts":
                   line = '    id("com.google.gms.google-services") version "4.6.0" apply false\n'
               else:
                   line = "    id 'com.google.gms.google-services' version '4.6.0' apply false\n"
 
-              settings_text, count = re.subn(r"(plugins\s*\{)", r"\1\n" + line, settings_text, count=1)
+              settings_text, count = re.subn(
+                  r"(plugins\s*\{)",
+                  lambda m: m.group(1) + "\n" + line,
+                  settings_text,
+                  count=1
+              )
+
               if count == 0:
-                  raise SystemExit("Could not find plugins block in settings Gradle file.")
+                  raise SystemExit("ERROR: settings.gradle plugins block not found.")
+
               settings.write_text(settings_text)
 
-          if "com.google.gms.google-services" not in app_text:
+          if plugin_id not in app_text:
               if app.suffix == ".kts":
                   line = '    id("com.google.gms.google-services")\n'
               else:
                   line = "    id 'com.google.gms.google-services'\n"
 
-              app_text, count = re.subn(r"(plugins\s*\{)", r"\1\n" + line, app_text, count=1)
+              app_text, count = re.subn(
+                  r"(plugins\s*\{)",
+                  lambda m: m.group(1) + "\n" + line,
+                  app_text,
+                  count=1
+              )
+
               if count == 0:
-                  raise SystemExit("Could not find plugins block in app Gradle file.")
+                  raise SystemExit("ERROR: app Gradle plugins block not found.")
+
               app.write_text(app_text)
 
-          print("Firebase Google Services Gradle plugin configured successfully.")
+          print("Firebase Gradle plugin configured.")
           PY
 
-      - name: Check Firebase configuration
+      - name: Validate Firebase configuration
         run: |
-          if [ ! -f .github/workflows/google-services.json ]; then
-            echo "ERROR: google-services.json was not found!"
-            exit 1
-          fi
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          expected = "com.shamtur.scan.shamtur_scan_professional"
+
+          config = Path(".github/workflows/google-services.json")
+
+          if not config.is_file():
+              raise SystemExit("ERROR: google-services.json not found.")
+
+          data = json.loads(config.read_text())
+
+          packages = [
+              client.get("client_info", {})
+                    .get("android_client_info", {})
+                    .get("package_name")
+              for client in data.get("client", [])
+          ]
+
+          if expected not in packages:
+              raise SystemExit(
+                  "ERROR: Firebase package name does not match: "
+                  + expected
+              )
+
+          app = next(
+              (p for p in [
+                  Path("android/app/build.gradle.kts"),
+                  Path("android/app/build.gradle")
+              ] if p.exists()),
+              None
+          )
+
+          if app is None:
+              raise SystemExit("ERROR: App Gradle file not found.")
+
+          gradle_text = app.read_text()
+
+          match = re.search(
+              r'applicationId\s*(?:=\s*)?["\']([^"\']+)["\']',
+              gradle_text
+          )
+
+          if not match:
+              raise SystemExit("ERROR: applicationId not found in Gradle.")
+
+          actual = match.group(1)
+
+          if actual != expected:
+              raise SystemExit(
+                  "ERROR: Android package mismatch. Found: " + actual
+              )
+
+          print("Firebase JSON package: OK")
+          print("Android applicationId: OK")
+          PY
 
       - name: Copy Firebase configuration
         run: cp .github/workflows/google-services.json android/app/google-services.json
