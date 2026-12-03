@@ -29,6 +29,54 @@ jobs:
       - name: Create Android project files
         run: flutter create --platforms=android --org com.shamtur.scan .
 
+      - name: Configure Firebase Gradle plugin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          android = Path("android")
+
+          settings = next(
+              (p for p in [android / "settings.gradle.kts", android / "settings.gradle"] if p.exists()),
+              None
+          )
+          app = next(
+              (p for p in [android / "app" / "build.gradle.kts", android / "app" / "build.gradle"] if p.exists()),
+              None
+          )
+
+          if settings is None or app is None:
+              raise SystemExit("Android Gradle files were not found.")
+
+          settings_text = settings.read_text()
+          app_text = app.read_text()
+
+          if "com.google.gms.google-services" not in settings_text:
+              if settings.suffix == ".kts":
+                  line = '    id("com.google.gms.google-services") version "4.6.0" apply false\n'
+              else:
+                  line = "    id 'com.google.gms.google-services' version '4.6.0' apply false\n"
+
+              settings_text, count = re.subn(r"(plugins\s*\{)", r"\1\n" + line, settings_text, count=1)
+              if count == 0:
+                  raise SystemExit("Could not find plugins block in settings Gradle file.")
+              settings.write_text(settings_text)
+
+          if "com.google.gms.google-services" not in app_text:
+              if app.suffix == ".kts":
+                  line = '    id("com.google.gms.google-services")\n'
+              else:
+                  line = "    id 'com.google.gms.google-services'\n"
+
+              app_text, count = re.subn(r"(plugins\s*\{)", r"\1\n" + line, app_text, count=1)
+              if count == 0:
+                  raise SystemExit("Could not find plugins block in app Gradle file.")
+              app.write_text(app_text)
+
+          print("Firebase Google Services Gradle plugin configured successfully.")
+          PY
+
       - name: Check Firebase configuration
         run: |
           if [ ! -f .github/workflows/google-services.json ]; then
