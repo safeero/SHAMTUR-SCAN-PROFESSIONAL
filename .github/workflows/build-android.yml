@@ -28,10 +28,17 @@ jobs:
 
       - name: Create Android project files
         run: flutter create --platforms=android --org com.shamtur.scan .
-        
+
+      - name: Check Firebase configuration
+        run: |
+          if [ ! -f .github/workflows/google-services.json ]; then
+            echo "ERROR: google-services.json was not found!"
+            exit 1
+          fi
+
       - name: Copy Firebase configuration
         run: cp .github/workflows/google-services.json android/app/google-services.json
-        
+
       - name: Get dependencies
         run: flutter pub get
 
