@@ -766,7 +766,7 @@ class SettingsScreen extends StatelessWidget {
                 _InfoRow(
                   icon: Icons.language,
                   label: 'Platform',
-                  value: 'Android / Windows planned',
+                  value: 'Android Only',
                 ),
               ],
             ),
