@@ -7,6 +7,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 bool firebaseInitialized = false;
 
@@ -184,6 +186,41 @@ class ShamturApi {
         .map((item) => Map<String, dynamic>.from(item))
         .toList(growable: false);
   }
+
+  static Future<Map<String, dynamic>> getPaymentInfo(User user) {
+    return _request(path: '/api/payment-info', user: user);
+  }
+
+  static Future<Map<String, dynamic>> createPaymentRequest({
+    required User user,
+    required String plan,
+    required String customerWhatsapp,
+  }) {
+    return _request(
+      path: '/api/payment-requests',
+      user: user,
+      method: 'POST',
+      body: {
+        'plan': plan,
+        'customer_whatsapp': customerWhatsapp,
+      },
+    );
+  }
+
+  static Future<List<Map<String, dynamic>>> getMyPaymentRequests(User user) async {
+    final data = await _request(
+      path: '/api/my/payment-requests',
+      user: user,
+    );
+    final rawRequests = data['requests'];
+    if (rawRequests is! List) {
+      throw const ShamturApiException('قائمة طلبات الدفع غير صحيحة.');
+    }
+    return rawRequests
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
 }
 
 bool isSubscriptionActive(Map<String, dynamic>? subscription) {
@@ -350,6 +387,39 @@ const Map<String, Map<String, String>> translations = {
     'subscription_paused_contact': 'اشتراكك موقوف من الإدارة. يرجى التواصل مع الإدارة.',
     'subscription_not_active': 'لا يمكن الدخول قبل تفعيل اشتراك صالح.',
     'signed_out': 'تم تسجيل الخروج.',
+    'bank_transfer': 'التحويل البنكي',
+    'bank_transfer_desc': 'أنشئ طلب دفع، ثم حوّل المبلغ وأرسل إيصال التحويل عبر WhatsApp.',
+    'bank_details': 'بيانات الحساب البنكي',
+    'bank_name': 'اسم البنك',
+    'account_holder': 'اسم صاحب الحساب',
+    'iban': 'رقم IBAN',
+    'copy_iban': 'نسخ رقم IBAN',
+    'iban_copied': 'تم نسخ رقم IBAN.',
+    'choose_plan': 'اختر الباقة',
+    'your_whatsapp': 'رقم WhatsApp الخاص بك',
+    'your_whatsapp_hint': 'مثال: 905XXXXXXXXX',
+    'create_payment_request': 'إنشاء طلب تحويل بنكي',
+    'payment_request_created': 'تم إنشاء طلب الدفع. حوّل المبلغ ثم أرسل الإيصال عبر WhatsApp.',
+    'payment_request_existing': 'لديك طلب دفع مفتوح لهذه الباقة بالفعل.',
+    'payment_request_id': 'رقم الطلب',
+    'amount_due': 'المبلغ المطلوب',
+    'open_whatsapp': 'إرسال تفاصيل الطلب عبر WhatsApp',
+    'attach_receipt_note': 'بعد فتح WhatsApp، أرفق صورة إيصال التحويل يدوياً ثم أرسل الرسالة.',
+    'bank_not_configured': 'بيانات التحويل البنكي غير مكتملة حالياً. يرجى التواصل مع الإدارة.',
+    'payment_history': 'طلبات الدفع السابقة',
+    'payment_pending': 'بانتظار مراجعة التحويل',
+    'payment_approved': 'تم تأكيد الدفع',
+    'payment_rejected': 'تم رفض الطلب',
+    'payment_status': 'حالة الطلب',
+    'payment_created_at': 'تاريخ الطلب',
+    'no_payment_requests': 'لا توجد طلبات دفع حتى الآن.',
+    'customer_whatsapp_required': 'أدخل رقم WhatsApp مع رمز الدولة.',
+    'whatsapp_launch_failed': 'تعذر فتح WhatsApp. انسخ رقم الإدارة وحاول من تطبيق WhatsApp.',
+    'payment_refresh': 'تحديث الطلبات',
+    'payment_instructions': 'تعليمات التحويل',
+    'payment_note': 'لا ترسل الإيصال قبل تنفيذ التحويل. لا يتم تفعيل الاشتراك إلا بعد مراجعة الإدارة والتأكد من وصول المبلغ فعلياً.',
+    'open_payment_screen': 'الدفع عن طريق التحويل البنكي',
+    'admin_whatsapp': 'WhatsApp الإدارة',
   },
   'en': {
     'welcome_desc': 'Professional vehicle inspection and diagnostic system',
@@ -484,6 +554,39 @@ const Map<String, Map<String, String>> translations = {
     'subscription_paused_contact': 'Your subscription is paused by the administrator. Please contact support.',
     'subscription_not_active': 'A valid subscription is required before entering the app.',
     'signed_out': 'You have been signed out.',
+    'bank_transfer': 'Bank transfer',
+    'bank_transfer_desc': 'Create a payment request, transfer the amount, then send the receipt via WhatsApp.',
+    'bank_details': 'Bank account details',
+    'bank_name': 'Bank name',
+    'account_holder': 'Account holder',
+    'iban': 'IBAN',
+    'copy_iban': 'Copy IBAN',
+    'iban_copied': 'IBAN copied.',
+    'choose_plan': 'Choose a plan',
+    'your_whatsapp': 'Your WhatsApp number',
+    'your_whatsapp_hint': 'Example: 905XXXXXXXXX',
+    'create_payment_request': 'Create bank transfer request',
+    'payment_request_created': 'Payment request created. Transfer the amount, then send the receipt via WhatsApp.',
+    'payment_request_existing': 'You already have an open payment request for this plan.',
+    'payment_request_id': 'Request ID',
+    'amount_due': 'Amount due',
+    'open_whatsapp': 'Send request details via WhatsApp',
+    'attach_receipt_note': 'When WhatsApp opens, attach your transfer receipt image manually and send the message.',
+    'bank_not_configured': 'Bank transfer details are not fully configured. Please contact the administrator.',
+    'payment_history': 'Previous payment requests',
+    'payment_pending': 'Awaiting transfer review',
+    'payment_approved': 'Payment approved',
+    'payment_rejected': 'Request rejected',
+    'payment_status': 'Request status',
+    'payment_created_at': 'Request date',
+    'no_payment_requests': 'There are no payment requests yet.',
+    'customer_whatsapp_required': 'Enter your WhatsApp number with country code.',
+    'whatsapp_launch_failed': 'Could not open WhatsApp. Copy the admin number and try WhatsApp manually.',
+    'payment_refresh': 'Refresh requests',
+    'payment_instructions': 'Transfer instructions',
+    'payment_note': 'Do not send a receipt before making the transfer. Subscription activation happens only after the administrator verifies the funds in the bank account.',
+    'open_payment_screen': 'Pay by bank transfer',
+    'admin_whatsapp': 'Admin WhatsApp',
   },
   'tr': {
     'welcome_desc': 'Profesyonel araç kontrol ve arıza tespit sistemi',
@@ -618,6 +721,39 @@ const Map<String, Map<String, String>> translations = {
     'subscription_paused_contact': 'Aboneliğiniz yönetici tarafından duraklatıldı. Lütfen yöneticiyle iletişime geçin.',
     'subscription_not_active': 'Uygulamaya girmek için geçerli bir abonelik gerekir.',
     'signed_out': 'Oturum kapatıldı.',
+    'bank_transfer': 'Banka havalesi',
+    'bank_transfer_desc': 'Bir ödeme talebi oluşturun, tutarı havale edin ve dekontu WhatsApp üzerinden gönderin.',
+    'bank_details': 'Banka hesap bilgileri',
+    'bank_name': 'Banka adı',
+    'account_holder': 'Hesap sahibi',
+    'iban': 'IBAN',
+    'copy_iban': 'IBAN kopyala',
+    'iban_copied': 'IBAN kopyalandı.',
+    'choose_plan': 'Paket seçin',
+    'your_whatsapp': 'WhatsApp numaranız',
+    'your_whatsapp_hint': 'Örnek: 905XXXXXXXXX',
+    'create_payment_request': 'Banka havalesi talebi oluştur',
+    'payment_request_created': 'Ödeme talebi oluşturuldu. Tutarı havale edin ve dekontu WhatsApp ile gönderin.',
+    'payment_request_existing': 'Bu paket için zaten açık bir ödeme talebiniz var.',
+    'payment_request_id': 'Talep numarası',
+    'amount_due': 'Ödenecek tutar',
+    'open_whatsapp': 'Talep bilgilerini WhatsApp ile gönder',
+    'attach_receipt_note': 'WhatsApp açıldığında havale dekontunun fotoğrafını manuel olarak ekleyip mesajı gönderin.',
+    'bank_not_configured': 'Banka havalesi bilgileri henüz tamamlanmadı. Lütfen yöneticiyle iletişime geçin.',
+    'payment_history': 'Önceki ödeme talepleri',
+    'payment_pending': 'Havale incelemesi bekleniyor',
+    'payment_approved': 'Ödeme onaylandı',
+    'payment_rejected': 'Talep reddedildi',
+    'payment_status': 'Talep durumu',
+    'payment_created_at': 'Talep tarihi',
+    'no_payment_requests': 'Henüz ödeme talebi yok.',
+    'customer_whatsapp_required': 'Ülke koduyla birlikte WhatsApp numaranızı girin.',
+    'whatsapp_launch_failed': 'WhatsApp açılamadı. Yönetici numarasını kopyalayıp WhatsApp üzerinden deneyin.',
+    'payment_refresh': 'Talepleri yenile',
+    'payment_instructions': 'Havale talimatları',
+    'payment_note': 'Havale yapmadan dekont göndermeyin. Abonelik, yönetici paranın banka hesabına ulaştığını doğruladıktan sonra etkinleştirilir.',
+    'open_payment_screen': 'Banka havalesi ile öde',
+    'admin_whatsapp': 'Yönetici WhatsApp',
   },
 };
 
@@ -1587,6 +1723,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BankTransferScreen(user: widget.user),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.account_balance),
+                label: Text(tr(context, 'open_payment_screen')),
+              ),
+            ),
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(18),
@@ -1662,6 +1814,523 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           ),
         ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// BANK TRANSFER PAYMENT SCREEN
+// -----------------------------------------------------------------------------
+
+class BankTransferScreen extends StatefulWidget {
+  const BankTransferScreen({super.key, required this.user});
+
+  final User user;
+
+  @override
+  State<BankTransferScreen> createState() => _BankTransferScreenState();
+}
+
+class _BankTransferScreenState extends State<BankTransferScreen> {
+  final TextEditingController _whatsappController = TextEditingController();
+  Map<String, dynamic> _bank = {};
+  List<Map<String, dynamic>> _prices = [];
+  List<Map<String, dynamic>> _requests = [];
+  Map<String, dynamic>? _createdRequest;
+  String? _selectedPlan;
+  bool _loading = true;
+  bool _submitting = false;
+  bool _refreshingRequests = false;
+  String? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPage();
+  }
+
+  @override
+  void dispose() {
+    _whatsappController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red.shade800 : null,
+      ),
+    );
+  }
+
+  int _priceKurus(Map<String, dynamic> price) {
+    final value = price['price_kurus'];
+    return value is num ? value.toInt() : int.tryParse('$value') ?? 0;
+  }
+
+  String _formatPrice(dynamic raw) {
+    final value = raw is num ? raw.toInt() : int.tryParse('$raw') ?? 0;
+    if (value <= 0) return tr(context, 'price_not_set');
+    final amount = value / 100.0;
+    final formatted = amount == amount.roundToDouble()
+        ? amount.toStringAsFixed(0)
+        : amount.toStringAsFixed(2);
+    return '$formatted ₺';
+  }
+
+  String _planLabel(String? key, String? fallback) {
+    final normalized = (key ?? fallback ?? '').trim().toLowerCase();
+    switch (normalized) {
+      case 'monthly':
+      case 'شهر واحد':
+        return tr(context, 'plan_monthly');
+      case 'quarterly':
+      case '3 أشهر':
+      case '3 اشهر':
+        return tr(context, 'plan_quarterly');
+      case 'semiannual':
+      case '6 أشهر':
+      case '6 اشهر':
+        return tr(context, 'plan_semiannual');
+      case 'annual':
+      case 'سنة واحدة':
+        return tr(context, 'plan_annual');
+      case 'lifetime':
+      case 'اشتراك دائم':
+      case 'دائم':
+      case 'süresiz':
+      case 'süresiz abonelik':
+        return tr(context, 'plan_lifetime');
+      default:
+        return (fallback ?? key ?? '—').toString();
+    }
+  }
+
+  Future<void> _loadPage() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final info = await ShamturApi.getPaymentInfo(widget.user);
+      final rawBank = info['bank'];
+      final rawPrices = info['prices'];
+      if (rawBank is! Map || rawPrices is! List) {
+        throw const ShamturApiException('بيانات التحويل أو الأسعار غير مكتملة.');
+      }
+      final prices = rawPrices
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(growable: false);
+      final currentSelection = _selectedPlan;
+      final available = prices.where((item) => _priceKurus(item) > 0).toList();
+      setState(() {
+        _bank = Map<String, dynamic>.from(rawBank);
+        _prices = prices;
+        if (currentSelection != null &&
+            available.any((item) => item['plan_key']?.toString() == currentSelection)) {
+          _selectedPlan = currentSelection;
+        } else {
+          _selectedPlan = available.isEmpty
+              ? null
+              : available.first['plan_key']?.toString();
+        }
+      });
+      await _loadRequests(showErrors: false);
+    } on ShamturApiException catch (error) {
+      if (mounted) setState(() => _loadError = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _loadError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadRequests({bool showErrors = true}) async {
+    if (_refreshingRequests) return;
+    setState(() => _refreshingRequests = true);
+    try {
+      final requests = await ShamturApi.getMyPaymentRequests(widget.user);
+      if (mounted) setState(() => _requests = requests);
+    } on ShamturApiException catch (error) {
+      if (showErrors) _showMessage(error.message, error: true);
+    } finally {
+      if (mounted) setState(() => _refreshingRequests = false);
+    }
+  }
+
+  Future<void> _copyIban() async {
+    final iban = (_bank['iban'] ?? '').toString();
+    if (iban.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: iban));
+    _showMessage(tr(context, 'iban_copied'));
+  }
+
+  Future<void> _createRequest() async {
+    final plan = _selectedPlan;
+    if (plan == null) {
+      _showMessage(tr(context, 'price_not_set'), error: true);
+      return;
+    }
+    final phone = _whatsappController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (phone.length < 8 || phone.length > 15) {
+      _showMessage(tr(context, 'customer_whatsapp_required'), error: true);
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      final result = await ShamturApi.createPaymentRequest(
+        user: widget.user,
+        plan: plan,
+        customerWhatsapp: phone,
+      );
+      if (!mounted) return;
+      setState(() => _createdRequest = result);
+      await _loadRequests(showErrors: false);
+      _showMessage(result['already_pending'] == true
+          ? tr(context, 'payment_request_existing')
+          : tr(context, 'payment_request_created'));
+    } on ShamturApiException catch (error) {
+      if (mounted) _showMessage(error.message, error: true);
+    } catch (error) {
+      if (mounted) _showMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _openWhatsApp() async {
+    final request = _createdRequest;
+    if (request == null) return;
+    final adminNumber = (request['whatsapp_number'] ?? _bank['whatsapp_number'] ?? '')
+        .toString()
+        .replaceAll(RegExp(r'[^0-9]'), '');
+    if (adminNumber.isEmpty) {
+      _showMessage(tr(context, 'whatsapp_launch_failed'), error: true);
+      return;
+    }
+
+    final requestId = (request['request_id'] ?? '').toString();
+    final selected = _prices.where(
+      (item) => item['plan_key']?.toString() == _selectedPlan,
+    );
+    final selectedPrice = selected.isEmpty ? request['amount_kurus'] : selected.first['price_kurus'];
+    final planName = selected.isEmpty
+        ? tr(context, 'subscription_title')
+        : _planLabel(_selectedPlan, selected.first['plan_name']?.toString());
+    final amount = _formatPrice(request['amount_kurus'] ?? selectedPrice);
+    final message = [
+      'SHAMTUR SCAN PROFESSIONAL',
+      '${tr(context, 'payment_request_id')}: $requestId',
+      '${tr(context, 'email')}: ${widget.user.email ?? ''}',
+      '${tr(context, 'choose_plan')}: $planName',
+      '${tr(context, 'amount_due')}: $amount',
+      '${tr(context, 'your_whatsapp')}: ${_whatsappController.text.trim()}',
+      tr(context, 'attach_receipt_note'),
+    ].join('\n');
+
+    final uri = Uri.https('wa.me', '/$adminNumber', {'text': message});
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        _showMessage(tr(context, 'whatsapp_launch_failed'), error: true);
+      }
+    } catch (_) {
+      if (mounted) _showMessage(tr(context, 'whatsapp_launch_failed'), error: true);
+    }
+  }
+
+  String _requestStatus(String? status) {
+    switch (status) {
+      case 'pending_review':
+        return tr(context, 'payment_pending');
+      case 'approved':
+        return tr(context, 'payment_approved');
+      case 'rejected':
+        return tr(context, 'payment_rejected');
+      default:
+        return status ?? '—';
+    }
+  }
+
+  Color _requestStatusColor(String? status) {
+    switch (status) {
+      case 'approved':
+        return Colors.greenAccent;
+      case 'rejected':
+        return Colors.redAccent;
+      default:
+        return Colors.orangeAccent;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final availablePrices = _prices.where((item) => _priceKurus(item) > 0).toList();
+    final selectedPrice = availablePrices.where(
+      (item) => item['plan_key']?.toString() == _selectedPlan,
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr(context, 'bank_transfer')),
+        actions: [
+          IconButton(
+            tooltip: tr(context, 'payment_refresh'),
+            onPressed: _loading ? null : _loadPage,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _loadError != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_loadError!, textAlign: TextAlign.center),
+                          const SizedBox(height: 14),
+                          FilledButton.icon(
+                            onPressed: _loadPage,
+                            icon: const Icon(Icons.refresh),
+                            label: Text(tr(context, 'payment_refresh')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(18),
+                    children: [
+                      Text(
+                        tr(context, 'bank_transfer_desc'),
+                        style: const TextStyle(color: mutedColor, height: 1.5),
+                      ),
+                      const SizedBox(height: 18),
+                      if (_bank['bank_name'] == null ||
+                          (_bank['bank_name'] ?? '').toString().isEmpty ||
+                          (_bank['account_holder'] ?? '').toString().isEmpty ||
+                          (_bank['iban'] ?? '').toString().isEmpty) ...[
+                        _notice(tr(context, 'bank_not_configured')),
+                      ] else ...[
+                        Container(
+                          padding: const EdgeInsets.all(17),
+                          decoration: BoxDecoration(
+                            color: panelColor,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: cyanColor.withOpacity(0.45)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _sectionHeader(Icons.account_balance, tr(context, 'bank_details')),
+                              const SizedBox(height: 16),
+                              _detailRow(tr(context, 'bank_name'), (_bank['bank_name'] ?? '').toString()),
+                              const Divider(color: Colors.white12, height: 22),
+                              _detailRow(tr(context, 'account_holder'), (_bank['account_holder'] ?? '').toString()),
+                              const Divider(color: Colors.white12, height: 22),
+                              Text(tr(context, 'iban'), style: const TextStyle(color: mutedColor, fontSize: 12)),
+                              const SizedBox(height: 7),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: SelectableText(
+                                      (_bank['iban'] ?? '').toString(),
+                                      textDirection: TextDirection.ltr,
+                                      style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: tr(context, 'copy_iban'),
+                                    onPressed: _copyIban,
+                                    icon: const Icon(Icons.copy, color: cyanColor),
+                                  ),
+                                ],
+                              ),
+                              if ((_bank['transfer_instructions'] ?? '').toString().trim().isNotEmpty) ...[
+                                const Divider(color: Colors.white12, height: 22),
+                                Text(tr(context, 'payment_instructions'), style: const TextStyle(color: mutedColor, fontSize: 12)),
+                                const SizedBox(height: 6),
+                                Text((_bank['transfer_instructions'] ?? '').toString()),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Container(
+                          padding: const EdgeInsets.all(17),
+                          decoration: BoxDecoration(
+                            color: panelColor,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: purpleColor.withOpacity(0.65)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(tr(context, 'choose_plan'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 10),
+                              if (availablePrices.isEmpty)
+                                Text(tr(context, 'prices_unavailable'), style: const TextStyle(color: Colors.orangeAccent))
+                              else
+                                DropdownButtonFormField<String>(
+                                  value: _selectedPlan,
+                                  isExpanded: true,
+                                  dropdownColor: panelColor,
+                                  decoration: InputDecoration(
+                                    filled: true,
+                                    fillColor: bgColor,
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  items: availablePrices.map((price) {
+                                    final key = price['plan_key']?.toString();
+                                    return DropdownMenuItem<String>(
+                                      value: key,
+                                      child: Text(
+                                        '${_planLabel(key, price['plan_name']?.toString())} — ${_formatPrice(price['price_kurus'])}',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    );
+                                  }).toList(),
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _selectedPlan = value;
+                                      _createdRequest = null;
+                                    });
+                                  },
+                                ),
+                              if (selectedPrice.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  '${tr(context, 'amount_due')}: ${_formatPrice(selectedPrice.first['price_kurus'])}',
+                                  style: const TextStyle(color: cyanColor, fontSize: 18, fontWeight: FontWeight.bold),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                              const SizedBox(height: 16),
+                              Text(tr(context, 'your_whatsapp'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: _whatsappController,
+                                keyboardType: TextInputType.phone,
+                                textDirection: TextDirection.ltr,
+                                decoration: InputDecoration(
+                                  hintText: tr(context, 'your_whatsapp_hint'),
+                                  prefixIcon: const Icon(Icons.phone_android),
+                                  filled: true,
+                                  fillColor: bgColor,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                height: 50,
+                                child: FilledButton.icon(
+                                  onPressed: _submitting || availablePrices.isEmpty ? null : _createRequest,
+                                  icon: _submitting
+                                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                      : const Icon(Icons.request_quote),
+                                  label: Text(tr(context, 'create_payment_request')),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(tr(context, 'payment_note'), style: const TextStyle(color: mutedColor, fontSize: 11, height: 1.5)),
+                            ],
+                          ),
+                        ),
+                        if (_createdRequest != null) ...[
+                          const SizedBox(height: 18),
+                          Container(
+                            padding: const EdgeInsets.all(17),
+                            decoration: BoxDecoration(
+                              color: panelColor,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.greenAccent.withOpacity(0.5)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(tr(context, 'payment_request_created'), style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 10),
+                                _detailRow(tr(context, 'payment_request_id'), (_createdRequest!['request_id'] ?? '').toString()),
+                                const SizedBox(height: 8),
+                                _detailRow(tr(context, 'amount_due'), _formatPrice(_createdRequest!['amount_kurus'])),
+                                const SizedBox(height: 14),
+                                FilledButton.icon(
+                                  onPressed: _openWhatsApp,
+                                  icon: const Icon(Icons.chat),
+                                  label: Text(tr(context, 'open_whatsapp')),
+                                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF168C54)),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(tr(context, 'attach_receipt_note'), style: const TextStyle(color: mutedColor, fontSize: 11, height: 1.5)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(child: Text(tr(context, 'payment_history'), style: const TextStyle(fontWeight: FontWeight.bold))),
+                          IconButton(
+                            tooltip: tr(context, 'payment_refresh'),
+                            onPressed: _refreshingRequests ? null : _loadRequests,
+                            icon: const Icon(Icons.refresh, color: cyanColor),
+                          ),
+                        ],
+                      ),
+                      if (_requests.isEmpty)
+                        Text(tr(context, 'no_payment_requests'), style: const TextStyle(color: mutedColor))
+                      else
+                        ..._requests.map((item) {
+                          final status = item['status']?.toString();
+                          return Container(
+                            margin: const EdgeInsets.only(top: 9),
+                            padding: const EdgeInsets.all(13),
+                            decoration: BoxDecoration(
+                              color: panelColor,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(child: Text(_planLabel(null, item['plan_name']?.toString()), style: const TextStyle(fontWeight: FontWeight.bold))),
+                                    Text(_formatPrice(item['amount_kurus']), style: const TextStyle(color: cyanColor, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                                const SizedBox(height: 7),
+                                Text(_requestStatus(status), style: TextStyle(color: _requestStatusColor(status), fontSize: 12)),
+                                Text('${tr(context, 'payment_created_at')}: ${formatSubscriptionDate(item['created_at'])}', style: const TextStyle(color: mutedColor, fontSize: 11)),
+                                if (status == 'rejected' && (item['rejection_note'] ?? '').toString().isNotEmpty)
+                                  Text(item['rejection_note'].toString(), style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                              ],
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Text(label, style: const TextStyle(color: mutedColor, fontSize: 12))),
+        const SizedBox(width: 12),
+        Flexible(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
       ],
     );
   }
