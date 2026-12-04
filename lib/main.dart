@@ -461,7 +461,7 @@ const Map<String, Map<String, String>> translations = {
     'plan_quarterly': '3 months',
     'plan_semiannual': '6 months',
     'plan_annual': '1 year',
-    'plan_lifetime': 'Lifetime',
+    'plan_lifetime': 'Lifetime subscription',
     'refresh_prices': 'Refresh prices',
     'subscription_active': 'Subscription active',
     'subscription_expired': 'Subscription expired',
@@ -595,7 +595,7 @@ const Map<String, Map<String, String>> translations = {
     'plan_quarterly': '3 ay',
     'plan_semiannual': '6 ay',
     'plan_annual': '1 yıl',
-    'plan_lifetime': 'Süresiz',
+    'plan_lifetime': 'Süresiz abonelik',
     'refresh_prices': 'Fiyatları yenile',
     'subscription_active': 'Abonelik aktif',
     'subscription_expired': 'Abonelik süresi doldu',
@@ -1289,16 +1289,38 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
-  String _planLabel(String? planKey, String? fallback) {
-    final key = switch (planKey) {
-      'monthly' => 'plan_monthly',
-      'quarterly' => 'plan_quarterly',
-      'semiannual' => 'plan_semiannual',
-      'annual' => 'plan_annual',
-      'lifetime' => 'plan_lifetime',
+  String? _planTranslationKey(String? value) {
+    final normalized = (value ?? '').trim().toLowerCase();
+    return switch (normalized) {
+      'monthly' || 'شهر واحد' => 'plan_monthly',
+      'quarterly' || '3 أشهر' || '3 اشهر' => 'plan_quarterly',
+      'semiannual' || '6 أشهر' || '6 اشهر' => 'plan_semiannual',
+      'annual' || 'سنة واحدة' => 'plan_annual',
+      'lifetime' || 'اشتراك دائم' || 'دائم' || 'süresiz' || 'süresiz abonelik' => 'plan_lifetime',
       _ => null,
     };
-    return key == null ? (fallback ?? '—') : tr(context, key);
+  }
+
+  String _planLabel(String? planKey, String? fallback) {
+    final key = _planTranslationKey(planKey) ??
+        _planTranslationKey(fallback);
+    return key == null ? ((fallback?.trim().isNotEmpty ?? false) ? fallback! : '—') : tr(context, key);
+  }
+
+  // The Worker may store canonical plan names in Arabic. Always translate
+  // known plan names using the currently selected app language.
+  String _localizedSubscriptionPlanName() {
+    final isLifetime = _subscription?['is_lifetime'] == true ||
+        _subscription?['is_lifetime'] == 1 ||
+        _subscription?['is_lifetime'] == '1';
+
+    if (isLifetime) return tr(context, 'plan_lifetime');
+
+    final rawName = (_subscription?['plan_name'] ?? '').toString().trim();
+    final key = _planTranslationKey(rawName);
+
+    if (key != null) return tr(context, key);
+    return rawName.isEmpty ? '—' : rawName;
   }
 
   String _formatTryPrice(dynamic priceKurus) {
@@ -1457,7 +1479,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   const SizedBox(height: 16),
                   _subscriptionInfoRow(
                     tr(context, 'plan_name'),
-                    (_subscription?['plan_name'] ?? '—').toString(),
+                    _localizedSubscriptionPlanName(),
                   ),
                   const Divider(color: Colors.white12, height: 22),
                   _subscriptionInfoRow(
