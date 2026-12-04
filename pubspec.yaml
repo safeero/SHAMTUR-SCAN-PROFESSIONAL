@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -17,6 +17,13 @@ dependencies:
   cloud_firestore: ^5.6.12
   url_launcher: ^6.3.3
   flutter_secure_storage: ^9.2.4
+
+  # Vehicle-interface transport layers (Android)
+  bluetooth_serial_next: ^0.1.1
+  usb_serial_next: ^0.2.1
+  serial_port_core: ^0.1.0
+  flutter_reactive_ble: ^5.6.0
+  permission_handler: ^13.0.2
 
 dev_dependencies:
   flutter_test:
