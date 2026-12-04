@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'diagnostics/obd2_engine.dart';
 
 bool firebaseInitialized = false;
 
@@ -314,7 +317,7 @@ const Map<String, Map<String, String>> translations = {
     'version': 'الإصدار',
     'platform': 'النظام',
     'android_only': 'أندرويد فقط',
-    'connection_notice': 'طرق الاتصال حالياً خيارات اختيار فقط. يتطلب اكتشاف الأجهزة والاقتران ونقل البيانات برامج تشغيل وبروتوكولات متوافقة.',
+    'connection_notice': 'يمكن الاتصال بمحول فحص متوافق عبر Bluetooth Classic أو USB أو Wi-Fi. يعتمد التوافق على نوع المحول وبروتوكوله.',
     'vehicle': 'المركبة',
     'not_selected': 'لم يتم الاختيار',
     'vin': 'رقم الهيكل VIN',
@@ -332,14 +335,14 @@ const Map<String, Map<String, String>> translations = {
     'fault_codes': 'رموز أعطال التشخيص',
     'no_data': 'لا توجد بيانات تشخيصية',
     'no_codes': 'لم يتم استرجاع أي رموز أعطال. ستظهر النتائج الحقيقية هنا بعد نجاح فحص السيارة.',
-    'development_notice': 'وضع التطوير: هذه الشاشة لا تتصل بسيارة حقيقية حالياً. لا يتم إنشاء رموز الأعطال أو مسحها.',
+    'development_notice': 'تعتمد النتائج على استجابة السيارة ودعمها لخدمات OBD-II القياسية. لا تستخدم مسح الأعطال قبل حفظ التقرير.',
     'vehicle_info': 'معلومات المركبة',
     'diagnostic_connection': 'الاتصال التشخيصي',
     'professional_system': 'نظام التشخيص الاحترافي',
     'vehicle_not_selected': 'المركبة: لم يتم الاختيار',
     'obd_connected': 'OBD2 / VCI: متصل',
     'obd_not_connected': 'OBD2 / VCI: غير متصل',
-    'connection_selection_notice': 'اختيار طريقة الاتصال متاح. الاتصال الحقيقي بالجهاز غير مفعّل بعد.',
+    'connection_selection_notice': 'افتح شاشة DTC للبحث عن محول OBD-II / VCI والاتصال به.',
     'modules': 'وحدات التشخيص والبرمجة',
     'open_module': 'فتح الوحدة',
     'dtc': 'تشخيص الأعطال DTC',
@@ -504,7 +507,7 @@ const Map<String, Map<String, String>> translations = {
     'version': 'Version',
     'platform': 'Platform',
     'android_only': 'Android Only',
-    'connection_notice': 'Connection methods are currently selection options only. Device discovery, pairing and data communication require compatible hardware drivers and protocols.',
+    'connection_notice': 'Connect a compatible diagnostic adapter using Bluetooth Classic, USB or Wi-Fi. Compatibility depends on the adapter and its protocol.',
     'vehicle': 'Vehicle',
     'not_selected': 'Not selected',
     'vin': 'VIN',
@@ -522,14 +525,14 @@ const Map<String, Map<String, String>> translations = {
     'fault_codes': 'DIAGNOSTIC TROUBLE CODES',
     'no_data': 'NO DIAGNOSTIC DATA',
     'no_codes': 'No fault codes have been retrieved. Real results will appear here after a successful vehicle scan.',
-    'development_notice': 'DEVELOPMENT MODE: This screen does not communicate with a real vehicle yet. No fault codes are generated or cleared.',
+    'development_notice': 'Results depend on the vehicle response and supported standard OBD-II services. Save the report before clearing faults.',
     'vehicle_info': 'VEHICLE INFORMATION',
     'diagnostic_connection': 'DIAGNOSTIC CONNECTION',
     'professional_system': 'PROFESSIONAL DIAGNOSTIC SYSTEM',
     'vehicle_not_selected': 'Vehicle: Not selected',
     'obd_connected': 'OBD2 / VCI: Connected',
     'obd_not_connected': 'OBD2 / VCI: Not connected',
-    'connection_selection_notice': 'Connection selection is available. Real device communication is not enabled yet.',
+    'connection_selection_notice': 'Open the DTC screen to find and connect an OBD-II / VCI adapter.',
     'modules': 'DIAGNOSTIC & PROGRAMMING MODULES',
     'open_module': 'Open Module',
     'dtc': 'DTC Diagnostics',
@@ -694,7 +697,7 @@ const Map<String, Map<String, String>> translations = {
     'version': 'Sürüm',
     'platform': 'Platform',
     'android_only': 'Yalnızca Android',
-    'connection_notice': 'Bağlantı yöntemleri şu anda yalnızca seçim amaçlıdır. Cihaz keşfi, eşleştirme ve veri iletişimi için uyumlu sürücüler ve protokoller gerekir.',
+    'connection_notice': 'Uyumlu bir teşhis adaptörünü Bluetooth Classic, USB veya Wi-Fi ile bağlayın. Uyumluluk adaptöre ve protokolüne bağlıdır.',
     'vehicle': 'Araç',
     'not_selected': 'Seçilmedi',
     'vin': 'Şasi Numarası (VIN)',
@@ -712,14 +715,14 @@ const Map<String, Map<String, String>> translations = {
     'fault_codes': 'TEŞHİS ARIZA KODLARI',
     'no_data': 'TEŞHİS VERİSİ YOK',
     'no_codes': 'Herhangi bir arıza kodu alınmadı. Başarılı bir araç taramasından sonra gerçek sonuçlar burada görünecektir.',
-    'development_notice': 'GELİŞTİRME MODU: Bu ekran henüz gerçek bir araçla iletişim kurmuyor. Arıza kodları oluşturulmaz veya silinmez.',
+    'development_notice': 'Sonuçlar aracın yanıtına ve desteklediği standart OBD-II hizmetlerine bağlıdır. Arızaları silmeden önce raporu kaydedin.',
     'vehicle_info': 'ARAÇ BİLGİLERİ',
     'diagnostic_connection': 'TEŞHİS BAĞLANTISI',
     'professional_system': 'PROFESYONEL TEŞHİS SİSTEMİ',
     'vehicle_not_selected': 'Araç: Seçilmedi',
     'obd_connected': 'OBD2 / VCI: Bağlı',
     'obd_not_connected': 'OBD2 / VCI: Bağlı değil',
-    'connection_selection_notice': 'Bağlantı yöntemi seçilebilir. Gerçek cihaz iletişimi henüz etkin değil.',
+    'connection_selection_notice': 'OBD-II / VCI adaptörünü bulup bağlamak için DTC ekranını açın.',
     'modules': 'TEŞHİS VE PROGRAMLAMA MODÜLLERİ',
     'open_module': 'Modülü Aç',
     'dtc': 'DTC Arıza Teşhisi',
@@ -858,6 +861,158 @@ const Map<String, Map<String, String>> translations = {
 String tr(BuildContext context, String key) {
   final language = Localizations.localeOf(context).languageCode;
   return translations[language]?[key] ?? translations['en']![key] ?? key;
+}
+
+// Diagnostic and hardware-connection translations. Kept separate from the
+// existing account/payment translations to avoid changing their behavior.
+const Map<String, Map<String, String>> diagnosticTranslations = {
+  'ar': {
+    'obd_connection': 'اتصال جهاز الفحص OBD-II / VCI',
+    'bluetooth_classic': 'Bluetooth Classic',
+    'scan_bluetooth': 'البحث عن أجهزة Bluetooth',
+    'scan_usb': 'البحث عن أجهزة USB',
+    'wifi_tcp': 'اتصال Wi-Fi TCP',
+    'wifi_host': 'عنوان IP للجهاز',
+    'wifi_port': 'منفذ الاتصال',
+    'connect': 'اتصال',
+    'disconnect': 'قطع الاتصال',
+    'connecting': 'جارٍ الاتصال وتهيئة محول الفحص...',
+    'scanning': 'جارٍ البحث...',
+    'no_bt_devices': 'لم يتم العثور على أجهزة Bluetooth. شغّل محول الفحص واجعله قابلاً للاتصال.',
+    'no_usb_devices': 'لم يتم العثور على محول USB تسلسلي. وصّل الجهاز عبر USB OTG وامنح الإذن.',
+    'adapter_ready': 'تم الاتصال بمحول الفحص بنجاح.',
+    'ecu_ready': 'وحدة التحكم في السيارة تستجيب لأوامر OBD-II.',
+    'ecu_not_ready': 'المحول متصل، لكن السيارة لم تستجب. شغّل الإشعال إلى وضع ON وتحقق من المقبس.',
+    'adapter_name': 'اسم محول الفحص',
+    'protocol': 'بروتوكول السيارة',
+    'read_codes': 'قراءة رموز الأعطال',
+    'clear_codes': 'مسح رموز الأعطال',
+    'stored_codes': 'الأعطال المخزنة',
+    'pending_codes': 'الأعطال المعلّقة',
+    'no_codes_found': 'لم ترسل السيارة رموز أعطال لهذه الخدمة.',
+    'connect_first': 'اتصل بمحول OBD-II واستجب ECU أولاً.',
+    'clear_confirm_title': 'تأكيد مسح رموز الأعطال',
+    'clear_confirm_body': 'المسح يزيل معلومات الأعطال وقد يعيد ضبط اختبارات الجاهزية الخاصة بالانبعاثات. احفظ تقرير الأعطال أولاً. هل تريد المتابعة؟',
+    'codes_cleared': 'أُرسل أمر المسح إلى السيارة. أعد القراءة للتأكد من النتيجة.',
+    'live_data': 'البيانات الحية',
+    'refresh_live': 'تحديث البيانات',
+    'rpm': 'سرعة المحرك',
+    'vehicle_speed': 'سرعة السيارة',
+    'coolant': 'حرارة سائل التبريد',
+    'engine_load': 'حمل المحرك',
+    'throttle': 'موضع دواسة/خانق الوقود',
+    'intake_temp': 'حرارة هواء السحب',
+    'voltage': 'جهد وحدة التحكم',
+    'fuel_level': 'مستوى الوقود',
+    'not_supported': 'غير مدعوم أو لم يصل رد',
+    'open_connection': 'فتح شاشة اتصال جهاز الفحص',
+    'ble_note': 'أجهزة BLE تحتاج إلى ملف GATT الخاص بالشركة المصنّعة. سنضيفها بعد تحديد موديل المحول، لأن خدمات BLE ليست موحدة بين جميع الأجهزة.',
+    'vin': 'رقم الهيكل VIN',
+    'read_vin': 'قراءة رقم الهيكل',
+    'vin_unavailable': 'لم تُرجع السيارة رقم VIN عبر الخدمة القياسية.',
+    'adapter_only_warning': 'تم الاتصال بالمحول، لكن الاتصال بوحدة السيارة لم يثبت بعد.',
+    'standard_obd_note': 'تغطي هذه المرحلة خدمات OBD-II القياسية فقط. تعتمد البيانات والأعطال على دعم السيارة ووحدة التحكم؛ أما ABS وAirbag والبرمجة فتحتاج بروتوكولات خاصة واختبار توافق.',
+  },
+  'en': {
+    'obd_connection': 'OBD-II / VCI connection',
+    'bluetooth_classic': 'Bluetooth Classic',
+    'scan_bluetooth': 'Find Bluetooth devices',
+    'scan_usb': 'Find USB devices',
+    'wifi_tcp': 'Wi-Fi TCP connection',
+    'wifi_host': 'Adapter IP address',
+    'wifi_port': 'TCP port',
+    'connect': 'Connect',
+    'disconnect': 'Disconnect',
+    'connecting': 'Connecting and initializing adapter...',
+    'scanning': 'Searching...',
+    'no_bt_devices': 'No Bluetooth devices found. Power on the adapter and make it discoverable.',
+    'no_usb_devices': 'No USB serial adapter found. Connect it through USB OTG and grant permission.',
+    'adapter_ready': 'Diagnostic adapter connected.',
+    'ecu_ready': 'The vehicle ECU responds to standard OBD-II requests.',
+    'ecu_not_ready': 'Adapter connected, but the vehicle did not respond. Turn ignition ON and check the OBD socket.',
+    'adapter_name': 'Adapter name',
+    'protocol': 'Vehicle protocol',
+    'read_codes': 'Read trouble codes',
+    'clear_codes': 'Clear trouble codes',
+    'stored_codes': 'Stored codes',
+    'pending_codes': 'Pending codes',
+    'no_codes_found': 'The vehicle returned no trouble codes for this service.',
+    'connect_first': 'Connect an OBD-II adapter and get an ECU response first.',
+    'clear_confirm_title': 'Confirm clearing trouble codes',
+    'clear_confirm_body': 'Clearing removes diagnostic information and may reset emissions readiness monitors. Save the fault report first. Continue?',
+    'codes_cleared': 'Clear command sent to the vehicle. Read codes again to verify.',
+    'live_data': 'Live data',
+    'refresh_live': 'Refresh data',
+    'rpm': 'Engine RPM',
+    'vehicle_speed': 'Vehicle speed',
+    'coolant': 'Coolant temperature',
+    'engine_load': 'Engine load',
+    'throttle': 'Throttle position',
+    'intake_temp': 'Intake air temperature',
+    'voltage': 'Control module voltage',
+    'fuel_level': 'Fuel level',
+    'not_supported': 'Not supported or no response',
+    'open_connection': 'Open diagnostic adapter connection',
+    'ble_note': 'BLE adapters require the manufacturer GATT profile. We will add them after identifying the adapter model because BLE services are not universal.',
+    'vin': 'VIN',
+    'read_vin': 'Read VIN',
+    'vin_unavailable': 'The vehicle did not return a VIN through the standard service.',
+    'adapter_only_warning': 'The adapter is connected, but vehicle ECU communication is not yet confirmed.',
+    'standard_obd_note': 'This stage covers standard OBD-II services only. Available data and faults depend on vehicle ECU support. ABS, Airbag and programming require manufacturer-specific protocols and compatibility testing.',
+  },
+  'tr': {
+    'obd_connection': 'OBD-II / VCI bağlantısı',
+    'bluetooth_classic': 'Bluetooth Classic',
+    'scan_bluetooth': 'Bluetooth cihazlarını bul',
+    'scan_usb': 'USB cihazlarını bul',
+    'wifi_tcp': 'Wi-Fi TCP bağlantısı',
+    'wifi_host': 'Adaptör IP adresi',
+    'wifi_port': 'TCP bağlantı noktası',
+    'connect': 'Bağlan',
+    'disconnect': 'Bağlantıyı kes',
+    'connecting': 'Adaptöre bağlanılıyor ve başlatılıyor...',
+    'scanning': 'Aranıyor...',
+    'no_bt_devices': 'Bluetooth cihazı bulunamadı. Adaptörü açın ve keşfedilebilir yapın.',
+    'no_usb_devices': 'USB seri adaptörü bulunamadı. USB OTG ile bağlayıp izin verin.',
+    'adapter_ready': 'Teşhis adaptörü bağlandı.',
+    'ecu_ready': 'Araç ECU birimi standart OBD-II komutlarına yanıt veriyor.',
+    'ecu_not_ready': 'Adaptör bağlı ancak araç yanıt vermedi. Kontağı ON konumuna alın ve OBD soketini kontrol edin.',
+    'adapter_name': 'Adaptör adı',
+    'protocol': 'Araç protokolü',
+    'read_codes': 'Arıza kodlarını oku',
+    'clear_codes': 'Arıza kodlarını sil',
+    'stored_codes': 'Kayıtlı arızalar',
+    'pending_codes': 'Bekleyen arızalar',
+    'no_codes_found': 'Araç bu hizmet için arıza kodu döndürmedi.',
+    'connect_first': 'Önce OBD-II adaptörüne bağlanıp ECU yanıtı alın.',
+    'clear_confirm_title': 'Arıza kodlarını silmeyi onayla',
+    'clear_confirm_body': 'Silme işlemi arıza bilgilerini kaldırır ve emisyon hazırlık testlerini sıfırlayabilir. Önce raporu kaydedin. Devam edilsin mi?',
+    'codes_cleared': 'Silme komutu araca gönderildi. Sonucu doğrulamak için kodları tekrar okuyun.',
+    'live_data': 'Canlı veriler',
+    'refresh_live': 'Verileri yenile',
+    'rpm': 'Motor devri',
+    'vehicle_speed': 'Araç hızı',
+    'coolant': 'Soğutma sıvısı sıcaklığı',
+    'engine_load': 'Motor yükü',
+    'throttle': 'Gaz kelebeği konumu',
+    'intake_temp': 'Emme havası sıcaklığı',
+    'voltage': 'Kontrol modülü voltajı',
+    'fuel_level': 'Yakıt seviyesi',
+    'not_supported': 'Desteklenmiyor veya yanıt yok',
+    'open_connection': 'Teşhis adaptörü bağlantısını aç',
+    'ble_note': 'BLE adaptörleri üreticiye ait GATT profilini gerektirir. BLE hizmetleri tüm cihazlarda aynı olmadığından adaptör modeli belirlendikten sonra eklenecektir.',
+    'vin': 'VIN',
+    'read_vin': 'VIN numarasını oku',
+    'vin_unavailable': 'Araç standart hizmet üzerinden VIN döndürmedi.',
+    'adapter_only_warning': 'Adaptör bağlı, ancak araç ECU iletişimi henüz doğrulanmadı.',
+    'standard_obd_note': 'Bu aşama yalnızca standart OBD-II hizmetlerini kapsar. Veriler ve arızalar aracın ECU desteğine bağlıdır. ABS, Airbag ve programlama için üreticiye özel protokoller ve uyumluluk testi gerekir.',
+  },
+};
+
+String diagnosticText(BuildContext context, String key) {
+  final language = Localizations.localeOf(context).languageCode;
+  return diagnosticTranslations[language]?[key] ??
+      diagnosticTranslations['en']![key] ?? key;
 }
 
 // -----------------------------------------------------------------------------
@@ -2853,6 +3008,11 @@ class HomeScreen extends StatelessWidget {
         context,
         MaterialPageRoute(builder: (_) => const DtcDiagnosticsScreen()),
       );
+    } else if (key == 'live') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const LiveDataScreen()),
+      );
     } else {
       Navigator.push(
         context,
@@ -2872,6 +3032,16 @@ class HomeScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.4),
         ),
         actions: [
+          IconButton(
+            tooltip: diagnosticText(context, 'obd_connection'),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DtcDiagnosticsScreen()),
+              );
+            },
+            icon: const Icon(Icons.bluetooth_searching),
+          ),
           IconButton(
             tooltip: tr(context, 'subscription_title'),
             onPressed: () {
@@ -3145,7 +3315,6 @@ class SettingsScreen extends StatelessWidget {
                             onChanged: (value) {
                               if (value != null) {
                                 connectionType.value = value;
-                                deviceConnected.value = false;
                               }
                             },
                           );
@@ -3231,186 +3400,704 @@ class SettingsScreen extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// DTC DIAGNOSTICS SCREEN
+// DTC DIAGNOSTICS SCREEN AND REAL ADAPTER CONNECTION
 // -----------------------------------------------------------------------------
 
-class DtcDiagnosticsScreen extends StatelessWidget {
+class DtcDiagnosticsScreen extends StatefulWidget {
   const DtcDiagnosticsScreen({super.key});
 
   @override
+  State<DtcDiagnosticsScreen> createState() => _DtcDiagnosticsScreenState();
+}
+
+class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
+  final Obd2Engine _engine = Obd2Engine.instance;
+  final TextEditingController _wifiHostController =
+      TextEditingController(text: '192.168.0.10');
+  final TextEditingController _wifiPortController =
+      TextEditingController(text: '35000');
+
+  List<ObdDiscoveredDevice> _bluetoothDevices = [];
+  List<ObdDiscoveredDevice> _usbDevices = [];
+  List<ObdTroubleCode> _troubleCodes = [];
+  bool _scanningBluetooth = false;
+  bool _scanningUsb = false;
+  bool _connecting = false;
+  bool _readingCodes = false;
+  bool _clearingCodes = false;
+  bool _readingVin = false;
+  String? _message;
+  String? _vin;
+  ObdConnectResult? _connection;
+
+  @override
+  void initState() {
+    super.initState();
+    deviceConnected.value = _engine.isConnected;
+    if (_engine.isConnected) {
+      _connection = ObdConnectResult(
+        adapterName: _engine.adapterName,
+        protocol: _engine.protocol,
+        ecuResponding: _engine.ecuResponding,
+        initializationResponse: '',
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _wifiHostController.dispose();
+    _wifiPortController.dispose();
+    super.dispose();
+  }
+
+  void _setMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    setState(() => _message = message);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red.shade800 : null,
+      ),
+    );
+  }
+
+  Future<void> _scanBluetooth() async {
+    if (_scanningBluetooth) return;
+    setState(() {
+      _scanningBluetooth = true;
+      _message = diagnosticText(context, 'scanning');
+      _bluetoothDevices = [];
+    });
+    try {
+      final devices = await _engine.scanBluetoothDevices();
+      if (!mounted) return;
+      setState(() => _bluetoothDevices = devices);
+      if (devices.isEmpty) {
+        _setMessage(diagnosticText(context, 'no_bt_devices'));
+      }
+    } catch (error) {
+      _setMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _scanningBluetooth = false);
+    }
+  }
+
+  Future<void> _scanUsb() async {
+    if (_scanningUsb) return;
+    setState(() {
+      _scanningUsb = true;
+      _message = diagnosticText(context, 'scanning');
+      _usbDevices = [];
+    });
+    try {
+      final devices = await _engine.scanUsbDevices();
+      if (!mounted) return;
+      setState(() => _usbDevices = devices);
+      if (devices.isEmpty) {
+        _setMessage(diagnosticText(context, 'no_usb_devices'));
+      }
+    } catch (error) {
+      _setMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _scanningUsb = false);
+    }
+  }
+
+  Future<void> _connectBluetooth(ObdDiscoveredDevice device) async {
+    connectionType.value = 'Bluetooth';
+    await _connect(() => _engine.connectBluetooth(device.id));
+  }
+
+  Future<void> _connectUsb(ObdDiscoveredDevice device) async {
+    connectionType.value = 'USB';
+    await _connect(() => _engine.connectUsb(device.nativeDevice));
+  }
+
+  Future<void> _connectWifi() async {
+    final port = int.tryParse(_wifiPortController.text.trim());
+    if (port == null) {
+      _setMessage(diagnosticText(context, 'wifi_port'), error: true);
+      return;
+    }
+    connectionType.value = 'Wi-Fi';
+    await _connect(() => _engine.connectWifi(
+          host: _wifiHostController.text,
+          port: port,
+        ));
+  }
+
+  Future<void> _connect(Future<ObdConnectResult> Function() action) async {
+    if (_connecting) return;
+    setState(() {
+      _connecting = true;
+      _message = diagnosticText(context, 'connecting');
+      _troubleCodes = [];
+      _vin = null;
+    });
+    try {
+      final result = await action();
+      if (!mounted) return;
+      setState(() => _connection = result);
+      deviceConnected.value = _engine.isConnected;
+      _setMessage(
+        result.ecuResponding
+            ? diagnosticText(context, 'ecu_ready')
+            : diagnosticText(context, 'ecu_not_ready'),
+        error: !result.ecuResponding,
+      );
+    } catch (error) {
+      deviceConnected.value = false;
+      if (mounted) setState(() => _connection = null);
+      _setMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _connecting = false);
+    }
+  }
+
+  Future<void> _disconnect() async {
+    await _engine.disconnect();
+    deviceConnected.value = false;
+    if (!mounted) return;
+    setState(() {
+      _connection = null;
+      _troubleCodes = [];
+      _vin = null;
+    });
+  }
+
+  Future<void> _readCodes() async {
+    if (!_engine.ecuResponding || _readingCodes) {
+      _setMessage(diagnosticText(context, 'connect_first'), error: true);
+      return;
+    }
+    setState(() => _readingCodes = true);
+    try {
+      final codes = await _engine.readTroubleCodes();
+      if (!mounted) return;
+      setState(() => _troubleCodes = codes);
+      if (codes.isEmpty) _setMessage(diagnosticText(context, 'no_codes_found'));
+    } catch (error) {
+      _setMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _readingCodes = false);
+    }
+  }
+
+  Future<void> _clearCodes() async {
+    if (_troubleCodes.isEmpty || _clearingCodes) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: panelColor,
+        title: Text(diagnosticText(context, 'clear_confirm_title')),
+        content: Text(diagnosticText(context, 'clear_confirm_body')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr(context, 'cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(tr(context, 'confirm')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _clearingCodes = true);
+    try {
+      await _engine.clearTroubleCodes();
+      if (!mounted) return;
+      _setMessage(diagnosticText(context, 'codes_cleared'));
+      await _readCodes();
+    } catch (error) {
+      _setMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _clearingCodes = false);
+    }
+  }
+
+  Future<void> _readVin() async {
+    if (!_engine.ecuResponding || _readingVin) return;
+    setState(() => _readingVin = true);
+    try {
+      final vin = await _engine.readVin();
+      if (!mounted) return;
+      setState(() => _vin = vin);
+      if (vin == null) _setMessage(diagnosticText(context, 'vin_unavailable'));
+    } catch (error) {
+      _setMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _readingVin = false);
+    }
+  }
+
+  Widget _deviceTile(
+    ObdDiscoveredDevice device, {
+    required VoidCallback onConnect,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      leading: Icon(
+        device.kind == ObdTransportKind.bluetoothClassic
+            ? Icons.bluetooth
+            : Icons.usb,
+        color: cyanColor,
+      ),
+      title: Text(device.name),
+      subtitle: Text(device.details, textDirection: TextDirection.ltr),
+      trailing: FilledButton(
+        onPressed: _connecting ? null : onConnect,
+        child: Text(diagnosticText(context, 'connect')),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isConnected = _engine.isConnected;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          tr(context, 'dtc').toUpperCase(),
-          style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
-        ),
+        title: Text(tr(context, 'dtc').toUpperCase()),
+        actions: [
+          if (isConnected)
+            IconButton(
+              tooltip: diagnosticText(context, 'disconnect'),
+              onPressed: _disconnect,
+              icon: const Icon(Icons.link_off, color: Colors.orangeAccent),
+            ),
+        ],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _sectionHeader(Icons.car_repair, tr(context, 'vehicle_info')),
-            const SizedBox(height: 12),
-            _infoPanel(
-              children: [
-                _InfoRow(
-                  icon: Icons.directions_car,
-                  label: tr(context, 'vehicle'),
-                  value: tr(context, 'not_selected'),
-                ),
-                const Divider(color: Colors.white12),
-                _InfoRow(
-                  icon: Icons.confirmation_number,
-                  label: tr(context, 'vin'),
-                  value: tr(context, 'not_available'),
-                ),
-                const Divider(color: Colors.white12),
-                _InfoRow(
-                  icon: Icons.speed,
-                  label: tr(context, 'mileage'),
-                  value: tr(context, 'not_available'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            _sectionHeader(Icons.bluetooth, tr(context, 'diagnostic_connection')),
-            const SizedBox(height: 12),
-            _infoPanel(
-              children: [
-                ValueListenableBuilder<String>(
-                  valueListenable: connectionType,
-                  builder: (context, method, _) => _InfoRow(
-                    icon: method == 'Bluetooth'
-                        ? Icons.bluetooth
-                        : method == 'USB'
-                            ? Icons.usb
-                            : Icons.wifi,
-                    label: tr(context, 'connection_method'),
-                    value: method,
-                  ),
-                ),
-                const Divider(color: Colors.white12),
-                ValueListenableBuilder<bool>(
-                  valueListenable: deviceConnected,
-                  builder: (context, connected, _) => Row(
-                    children: [
-                      Icon(
-                        connected
-                            ? Icons.check_circle
-                            : Icons.bluetooth_disabled,
-                        color: connected
-                            ? Colors.greenAccent
-                            : Colors.orangeAccent,
-                        size: 23,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          tr(context, connected
-                              ? 'device_connected'
-                              : 'device_not_connected'),
-                          style: TextStyle(
-                            color: connected
-                                ? Colors.greenAccent
-                                : Colors.orangeAccent,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            _sectionHeader(Icons.document_scanner, tr(context, 'scanner')),
+            _sectionHeader(Icons.bluetooth_searching, diagnosticText(context, 'obd_connection')),
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
                 color: panelColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: purpleColor.withOpacity(0.65)),
+                border: Border.all(
+                  color: _engine.ecuResponding
+                      ? Colors.greenAccent.withOpacity(0.55)
+                      : isConnected
+                          ? Colors.orangeAccent.withOpacity(0.55)
+                          : Colors.white12,
+                ),
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.manage_search, color: cyanColor, size: 54),
-                  const SizedBox(height: 12),
-                  Text(
-                    tr(context, 'ready'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        isConnected ? Icons.link : Icons.link_off,
+                        color: _engine.ecuResponding
+                            ? Colors.greenAccent
+                            : isConnected
+                                ? Colors.orangeAccent
+                                : mutedColor,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          isConnected
+                              ? diagnosticText(context, 'adapter_ready')
+                              : diagnosticText(context, 'device_not_connected'),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      if (_connecting)
+                        const SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    tr(context, 'scanner_desc'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: mutedColor,
-                      fontSize: 13,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: null,
-                      icon: const Icon(Icons.search),
-                      label: Text(tr(context, 'scan_vehicle')),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: cyanColor,
-                        foregroundColor: bgColor,
-                        disabledBackgroundColor: Colors.blueGrey,
-                        disabledForegroundColor: Colors.white60,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
+                  if (isConnected) ...[
+                    const SizedBox(height: 12),
+                    _detailRow(diagnosticText(context, 'adapter_name'), _engine.adapterName),
+                    const SizedBox(height: 6),
+                    _detailRow(diagnosticText(context, 'protocol'), _engine.protocol.isEmpty ? '—' : _engine.protocol),
+                    const SizedBox(height: 10),
+                    Text(
+                      _engine.ecuResponding
+                          ? diagnosticText(context, 'ecu_ready')
+                          : diagnosticText(context, 'ecu_not_ready'),
+                      style: TextStyle(
+                        color: _engine.ecuResponding ? Colors.greenAccent : Colors.orangeAccent,
+                        fontSize: 12,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    tr(context, 'scan_unavailable'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.orangeAccent,
-                      fontSize: 11,
+                  ],
+                  if (_message != null) ...[
+                    const SizedBox(height: 10),
+                    Text(_message!, style: const TextStyle(color: mutedColor, fontSize: 12)),
+                  ],
+                  if (isConnected) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _disconnect,
+                      icon: const Icon(Icons.link_off),
+                      label: Text(diagnosticText(context, 'disconnect')),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 22),
-            _sectionHeader(Icons.error_outline, tr(context, 'fault_codes')),
-            const SizedBox(height: 12),
-            _infoPanel(
+            const SizedBox(height: 18),
+            if (!isConnected) ...[
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: panelColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(diagnosticText(context, 'bluetooth_classic'),
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _scanningBluetooth || _connecting ? null : _scanBluetooth,
+                      icon: _scanningBluetooth
+                          ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.bluetooth_searching),
+                      label: Text(diagnosticText(context, 'scan_bluetooth')),
+                    ),
+                    ..._bluetoothDevices.map((device) => _deviceTile(
+                          device,
+                          onConnect: () => _connectBluetooth(device),
+                        )),
+                    const Divider(color: Colors.white12, height: 25),
+                    Text('USB OTG', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _scanningUsb || _connecting ? null : _scanUsb,
+                      icon: _scanningUsb
+                          ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.usb),
+                      label: Text(diagnosticText(context, 'scan_usb')),
+                    ),
+                    ..._usbDevices.map((device) => _deviceTile(
+                          device,
+                          onConnect: () => _connectUsb(device),
+                        )),
+                    const Divider(color: Colors.white12, height: 25),
+                    Text(diagnosticText(context, 'wifi_tcp'),
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _wifiHostController,
+                      keyboardType: TextInputType.url,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        labelText: diagnosticText(context, 'wifi_host'),
+                        filled: true,
+                        fillColor: bgColor,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    TextField(
+                      controller: _wifiPortController,
+                      keyboardType: TextInputType.number,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        labelText: diagnosticText(context, 'wifi_port'),
+                        filled: true,
+                        fillColor: bgColor,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: _connecting ? null : _connectWifi,
+                      icon: const Icon(Icons.wifi),
+                      label: Text(diagnosticText(context, 'connect')),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      diagnosticText(context, 'ble_note'),
+                      style: const TextStyle(color: mutedColor, fontSize: 11, height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            _sectionHeader(Icons.error_outline, diagnosticText(context, 'stored_codes')),
+            const SizedBox(height: 10),
+            Row(
               children: [
-                const Icon(Icons.inbox_outlined, color: mutedColor, size: 42),
-                const SizedBox(height: 12),
-                Text(
-                  tr(context, 'no_data'),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: !_engine.ecuResponding || _readingCodes ? null : _readCodes,
+                    icon: _readingCodes
+                        ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.search),
+                    label: Text(diagnosticText(context, 'read_codes')),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  tr(context, 'no_codes'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: mutedColor,
-                    fontSize: 12,
-                    height: 1.5,
-                  ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: diagnosticText(context, 'read_vin'),
+                  onPressed: !_engine.ecuResponding || _readingVin ? null : _readVin,
+                  icon: _readingVin
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.directions_car, color: cyanColor),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
-            _notice(tr(context, 'development_notice')),
+            if (_vin != null) ...[
+              const SizedBox(height: 8),
+              _detailRow(diagnosticText(context, 'vin'), _vin!),
+            ],
+            if (_troubleCodes.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Text(
+                  _engine.ecuResponding
+                      ? diagnosticText(context, 'no_codes_found')
+                      : diagnosticText(context, 'connect_first'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: mutedColor),
+                ),
+              )
+            else ...[
+              const SizedBox(height: 8),
+              ..._troubleCodes.map((item) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(
+                      color: panelColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: item.pending ? Colors.orangeAccent : Colors.redAccent),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.warning_amber, color: item.pending ? Colors.orangeAccent : Colors.redAccent),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(item.code, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        ),
+                        Text(
+                          item.pending
+                              ? diagnosticText(context, 'pending_codes')
+                              : diagnosticText(context, 'stored_codes'),
+                          style: const TextStyle(color: mutedColor, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  )),
+              OutlinedButton.icon(
+                onPressed: _clearingCodes ? null : _clearCodes,
+                icon: _clearingCodes
+                    ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.delete_sweep),
+                label: Text(diagnosticText(context, 'clear_codes')),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.orangeAccent),
+              ),
+            ],
+            const SizedBox(height: 18),
+            _notice(diagnosticText(context, 'standard_obd_note')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Text(label, style: const TextStyle(color: mutedColor, fontSize: 12))),
+        const SizedBox(width: 10),
+        Flexible(child: Text(value, textDirection: TextDirection.ltr, textAlign: TextAlign.end,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// LIVE DATA SCREEN
+// -----------------------------------------------------------------------------
+
+class LiveDataScreen extends StatefulWidget {
+  const LiveDataScreen({super.key});
+
+  @override
+  State<LiveDataScreen> createState() => _LiveDataScreenState();
+}
+
+class _LiveDataScreenState extends State<LiveDataScreen> {
+  final Obd2Engine _engine = Obd2Engine.instance;
+  Timer? _timer;
+  bool _reading = false;
+  String? _error;
+  List<ObdLiveValue> _values = [];
+  DateTime? _lastUpdated;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_engine.ecuResponding) {
+      _refresh();
+      _timer = Timer.periodic(const Duration(seconds: 4), (_) => _refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (_reading) return;
+    if (!_engine.ecuResponding) {
+      if (mounted) setState(() => _error = diagnosticText(context, 'connect_first'));
+      return;
+    }
+    setState(() {
+      _reading = true;
+      _error = null;
+    });
+    try {
+      final values = await _engine.readLiveData();
+      if (!mounted) return;
+      setState(() {
+        _values = values;
+        _lastUpdated = DateTime.now();
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  String _nameForPid(int pid) {
+    switch (pid) {
+      case 0x0C: return diagnosticText(context, 'rpm');
+      case 0x0D: return diagnosticText(context, 'vehicle_speed');
+      case 0x05: return diagnosticText(context, 'coolant');
+      case 0x04: return diagnosticText(context, 'engine_load');
+      case 0x11: return diagnosticText(context, 'throttle');
+      case 0x0F: return diagnosticText(context, 'intake_temp');
+      case 0x42: return diagnosticText(context, 'voltage');
+      case 0x2F: return diagnosticText(context, 'fuel_level');
+      default: return 'PID ${pid.toRadixString(16).toUpperCase()}';
+    }
+  }
+
+  String _displayValue(ObdLiveValue item) {
+    final value = item.value;
+    if (value == null) return diagnosticText(context, 'not_supported');
+    final formatted = value.abs() >= 100 || value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
+    return '$formatted ${item.unit}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = _engine.ecuResponding;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(diagnosticText(context, 'live_data')),
+        actions: [
+          IconButton(
+            tooltip: diagnosticText(context, 'refresh_live'),
+            onPressed: _reading || !connected ? null : _refresh,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (!connected) ...[
+              _notice(diagnosticText(context, 'connect_first')),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DtcDiagnosticsScreen()),
+                  );
+                  if (mounted && _engine.ecuResponding) {
+                    _timer?.cancel();
+                    _refresh();
+                    _timer = Timer.periodic(const Duration(seconds: 4), (_) => _refresh());
+                  }
+                  if (mounted) setState(() {});
+                },
+                icon: const Icon(Icons.bluetooth_searching),
+                label: Text(diagnosticText(context, 'open_connection')),
+              ),
+            ] else ...[
+              Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.greenAccent),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_engine.adapterName, style: const TextStyle(fontWeight: FontWeight.bold))),
+                  if (_reading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                ],
+              ),
+              if (_lastUpdated != null)
+                Text(
+                  '${_lastUpdated!.toLocal().hour.toString().padLeft(2, '0')}:${_lastUpdated!.toLocal().minute.toString().padLeft(2, '0')}:${_lastUpdated!.toLocal().second.toString().padLeft(2, '0')}',
+                  style: const TextStyle(color: mutedColor, fontSize: 11),
+                ),
+              const SizedBox(height: 14),
+              if (_values.isEmpty && !_reading)
+                FilledButton.icon(
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(diagnosticText(context, 'refresh_live')),
+                ),
+              ..._values.map((item) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: panelColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.monitor_heart, color: cyanColor),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(_nameForPid(item.pid))),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            _displayValue(item),
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(color: cyanColor, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(color: Colors.orangeAccent)),
+            ],
+            const SizedBox(height: 12),
+            _notice(diagnosticText(context, 'standard_obd_note')),
           ],
         ),
       ),
