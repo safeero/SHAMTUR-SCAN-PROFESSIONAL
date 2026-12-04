@@ -32,161 +32,65 @@ jobs:
       - name: Create Android project files
         run: flutter create --platforms=android --org com.shamtur.scan .
 
-      - name: Configure Android permissions for vehicle interfaces
+      # Install API 37 before Gradle starts. This avoids Gradle's first-run
+      # on-demand SDK installation/cache issue with the android-37.0 package.
+      - name: Install Android SDK Platform 37.0
         shell: bash
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
+          set -eu
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$SDK_ROOT" ]]; then
+            echo "ERROR: ANDROID_HOME and ANDROID_SDK_ROOT are not set."
+            exit 1
+          fi
 
-          manifest_path = Path('android/app/src/main/AndroidManifest.xml')
-          if not manifest_path.is_file():
-              raise SystemExit('ERROR: AndroidManifest.xml was not generated.')
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort | tail -n 1)"
+          fi
+          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+            echo "ERROR: Android sdkmanager was not found."
+            exit 1
+          fi
 
-          ANDROID_NS = 'http://schemas.android.com/apk/res/android'
-          ET.register_namespace('android', ANDROID_NS)
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0"
 
-          def android_attr(name):
-              return f'{{{ANDROID_NS}}}{name}'
+          if [[ ! -d "$SDK_ROOT/platforms/android-37.0" ]]; then
+            echo "ERROR: Android SDK Platform 37.0 was not installed."
+            exit 1
+          fi
+          echo "Android SDK Platform 37.0 is installed."
 
-          tree = ET.parse(manifest_path)
-          root = tree.getroot()
-          if root.tag != 'manifest':
-              raise SystemExit('ERROR: Unexpected Android manifest root element.')
-
-          existing_permissions = {
-              element.get(android_attr('name')): element
-              for element in root.findall('uses-permission')
-          }
-
-          permissions = [
-              ('android.permission.INTERNET', {}),
-              ('android.permission.ACCESS_NETWORK_STATE', {}),
-              ('android.permission.BLUETOOTH_SCAN', {'usesPermissionFlags': 'neverForLocation'}),
-              ('android.permission.BLUETOOTH_CONNECT', {}),
-              ('android.permission.ACCESS_FINE_LOCATION', {'maxSdkVersion': '30'}),
-              ('android.permission.ACCESS_COARSE_LOCATION', {'maxSdkVersion': '30'}),
-          ]
-
-          for name, attributes in permissions:
-              element = existing_permissions.get(name)
-              if element is None:
-                  element = ET.Element('uses-permission')
-                  element.set(android_attr('name'), name)
-                  root.append(element)
-              for key, value in attributes.items():
-                  element.set(android_attr(key), value)
-
-          existing_features = {
-              element.get(android_attr('name')): element
-              for element in root.findall('uses-feature')
-          }
-
-          features = [
-              'android.hardware.bluetooth',
-              'android.hardware.bluetooth_le',
-              'android.hardware.usb.host',
-          ]
-          for name in features:
-              element = existing_features.get(name)
-              if element is None:
-                  element = ET.Element('uses-feature')
-                  element.set(android_attr('name'), name)
-                  root.append(element)
-              element.set(android_attr('required'), 'false')
-
-          ET.indent(tree, space='  ')
-          tree.write(manifest_path, encoding='utf-8', xml_declaration=True)
-          print('Android Bluetooth, BLE, USB-host, and network permissions configured.')
-          PY
-
-      - name: Configure Firebase Gradle plugin
+      - name: Set app compileSdk to 37
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          android = Path('android')
-          settings = next((p for p in [android / 'settings.gradle.kts', android / 'settings.gradle'] if p.exists()), None)
-          app = next((p for p in [android / 'app' / 'build.gradle.kts', android / 'app' / 'build.gradle'] if p.exists()), None)
-          if settings is None or app is None:
-              raise SystemExit('ERROR: Android Gradle files not found.')
-
-          plugin_id = 'com.google.gms.google-services'
-
-          settings_text = settings.read_text()
-          if plugin_id not in settings_text:
-              match = re.search(r'plugins\s*\{', settings_text)
-              if not match:
-                  raise SystemExit('ERROR: settings.gradle plugins block not found.')
-              line = ('\n    id("com.google.gms.google-services") version "4.6.0" apply false\n'
-                      if settings.suffix == '.kts'
-                      else "\n    id 'com.google.gms.google-services' version '4.6.0' apply false\n")
-              settings_text = settings_text[:match.end()] + line + settings_text[match.end():]
-              settings.write_text(settings_text)
-
-          app_text = app.read_text()
-          if plugin_id not in app_text:
-              match = re.search(r'plugins\s*\{', app_text)
-              if not match:
-                  raise SystemExit('ERROR: app Gradle plugins block not found.')
-              line = ('\n    id("com.google.gms.google-services")\n'
-                      if app.suffix == '.kts'
-                      else "\n    id 'com.google.gms.google-services'\n")
-              app_text = app_text[:match.end()] + line + app_text[match.end():]
-              app.write_text(app_text)
-
-          print('Firebase Google Services Gradle plugin configured.')
-          PY
-
-      - name: Validate Firebase configuration
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json
-          import re
-          from pathlib import Path
-
-          expected = 'com.shamtur.scan.shamtur_scan_professional'
-          config = Path('.github/workflows/google-services.json')
-          if not config.is_file():
-              raise SystemExit('ERROR: .github/workflows/google-services.json not found.')
-
-          data = json.loads(config.read_text())
-          packages = [
-              client.get('client_info', {}).get('android_client_info', {}).get('package_name')
-              for client in data.get('client', [])
+          candidates = [
+              Path('android/app/build.gradle.kts'),
+              Path('android/app/build.gradle'),
           ]
-          if expected not in packages:
-              raise SystemExit('ERROR: Firebase package name does not match: ' + expected)
-
-          app = next((p for p in [Path('android/app/build.gradle.kts'), Path('android/app/build.gradle')] if p.exists()), None)
+          app = next((p for p in candidates if p.is_file()), None)
           if app is None:
-              raise SystemExit('ERROR: App Gradle file not found.')
-          gradle_text = app.read_text()
-          match = re.search(r'applicationId\s*(?:=\s*)?["\']([^"\']+)["\']', gradle_text)
-          if not match:
-              raise SystemExit('ERROR: applicationId not found in Gradle.')
-          actual = match.group(1)
-          if actual != expected:
-              raise SystemExit('ERROR: Android applicationId mismatch. Found: ' + actual)
+              raise SystemExit('ERROR: Android app Gradle file not found.')
 
-          print('Firebase JSON package: OK')
-          print('Android applicationId: OK')
+          text = app.read_text()
+          if app.suffix == '.kts':
+              pattern = r'^(\s*)compileSdk\s*=\s*[^\n]+$'
+              replacement = r'\g<1>compileSdk = 37'
+          else:
+              pattern = r'^(\s*)compileSdkVersion\s+[^\n]+$'
+              replacement = r'\g<1>compileSdkVersion 37'
+
+          updated, count = re.subn(pattern, replacement, text, count=1, flags=re.MULTILINE)
+          if count != 1:
+              raise SystemExit('ERROR: Could not find the generated compileSdk setting.')
+
+          app.write_text(updated)
+          print(f'Configured {app} to compile against Android API 37.')
           PY
 
-      - name: Copy Firebase configuration
-        run: cp .github/workflows/google-services.json android/app/google-services.json
-
-      - name: Get dependencies
-        run: flutter pub get
-
-      - name: Build APK
-        run: flutter build apk --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: SHAMTUR-SCAN-PROFESSIONAL-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Configure Android permissions for vehicle interfaces
