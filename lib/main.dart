@@ -169,6 +169,21 @@ class ShamturApi {
       body: {'code': code.trim()},
     );
   }
+
+  static Future<List<Map<String, dynamic>>> getPrices(User user) async {
+    final data = await _request(
+      path: '/api/prices',
+      user: user,
+    );
+    final rawPrices = data['prices'];
+    if (rawPrices is! List) {
+      throw const ShamturApiException('قائمة أسعار الاشتراكات غير صحيحة.');
+    }
+    return rawPrices
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
 }
 
 bool isSubscriptionActive(Map<String, dynamic>? subscription) {
@@ -303,6 +318,17 @@ const Map<String, Map<String, String>> translations = {
     'reset_sent': 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
     'subscription_title': 'اشتراكي',
     'subscription_required': 'يلزم تفعيل اشتراك لاستخدام التطبيق.',
+    'prices_title': 'أسعار الاشتراكات',
+    'prices_loading': 'جارٍ تحميل الأسعار...',
+    'prices_unavailable': 'تعذر تحميل الأسعار حالياً. حاول تحديثها.',
+    'price_not_set': 'لم يُحدد السعر بعد',
+    'pricing_note': 'الأسعار للاطلاع فقط. تفعيل الاشتراك يتم باستخدام كود من الإدارة.',
+    'plan_monthly': 'شهر واحد',
+    'plan_quarterly': '3 أشهر',
+    'plan_semiannual': '6 أشهر',
+    'plan_annual': 'سنة واحدة',
+    'plan_lifetime': 'اشتراك دائم',
+    'refresh_prices': 'تحديث الأسعار',
     'subscription_active': 'الاشتراك فعال',
     'subscription_expired': 'الاشتراك منتهي',
     'subscription_paused': 'الاشتراك موقوف مؤقتاً',
@@ -426,6 +452,17 @@ const Map<String, Map<String, String>> translations = {
     'reset_sent': 'A password reset link has been sent to your email.',
     'subscription_title': 'My Subscription',
     'subscription_required': 'An active subscription is required to use the app.',
+    'prices_title': 'Subscription Prices',
+    'prices_loading': 'Loading prices...',
+    'prices_unavailable': 'Prices are unavailable right now. Please refresh.',
+    'price_not_set': 'Price not set yet',
+    'pricing_note': 'Prices are displayed for reference. Activation requires a code from the administrator.',
+    'plan_monthly': '1 month',
+    'plan_quarterly': '3 months',
+    'plan_semiannual': '6 months',
+    'plan_annual': '1 year',
+    'plan_lifetime': 'Lifetime',
+    'refresh_prices': 'Refresh prices',
     'subscription_active': 'Subscription active',
     'subscription_expired': 'Subscription expired',
     'subscription_paused': 'Subscription paused',
@@ -549,6 +586,17 @@ const Map<String, Map<String, String>> translations = {
     'reset_sent': 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.',
     'subscription_title': 'Aboneliğim',
     'subscription_required': 'Uygulamayı kullanmak için aktif abonelik gerekir.',
+    'prices_title': 'Abonelik Fiyatları',
+    'prices_loading': 'Fiyatlar yükleniyor...',
+    'prices_unavailable': 'Fiyatlar şu anda alınamıyor. Lütfen yenileyin.',
+    'price_not_set': 'Fiyat henüz belirlenmedi',
+    'pricing_note': 'Fiyatlar bilgilendirme amaçlıdır. Aboneliği etkinleştirmek için yöneticiden alınan kod gerekir.',
+    'plan_monthly': '1 ay',
+    'plan_quarterly': '3 ay',
+    'plan_semiannual': '6 ay',
+    'plan_annual': '1 yıl',
+    'plan_lifetime': 'Süresiz',
+    'refresh_prices': 'Fiyatları yenile',
     'subscription_active': 'Abonelik aktif',
     'subscription_expired': 'Abonelik süresi doldu',
     'subscription_paused': 'Abonelik duraklatıldı',
@@ -1173,7 +1221,10 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   final TextEditingController _codeController = TextEditingController();
   Map<String, dynamic>? _subscription;
+  List<Map<String, dynamic>> _prices = [];
   bool _loadingStatus = false;
+  bool _loadingPrices = false;
+  bool _pricesFailed = false;
   bool _activating = false;
 
   @override
@@ -1182,6 +1233,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     _subscription = widget.initialSubscription;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshSubscription(showMessage: false);
+      _refreshPrices();
     });
   }
 
@@ -1214,6 +1266,51 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     } finally {
       if (mounted) setState(() => _loadingStatus = false);
     }
+  }
+
+  Future<void> _refreshPrices() async {
+    if (_loadingPrices) return;
+    setState(() {
+      _loadingPrices = true;
+      _pricesFailed = false;
+    });
+    try {
+      final prices = await ShamturApi.getPrices(widget.user);
+      if (!mounted) return;
+      setState(() {
+        _prices = prices;
+        _pricesFailed = false;
+      });
+    } on ShamturApiException {
+      if (!mounted) return;
+      setState(() => _pricesFailed = true);
+    } finally {
+      if (mounted) setState(() => _loadingPrices = false);
+    }
+  }
+
+  String _planLabel(String? planKey, String? fallback) {
+    final key = switch (planKey) {
+      'monthly' => 'plan_monthly',
+      'quarterly' => 'plan_quarterly',
+      'semiannual' => 'plan_semiannual',
+      'annual' => 'plan_annual',
+      'lifetime' => 'plan_lifetime',
+      _ => null,
+    };
+    return key == null ? (fallback ?? '—') : tr(context, key);
+  }
+
+  String _formatTryPrice(dynamic priceKurus) {
+    final value = priceKurus is num
+        ? priceKurus.toInt()
+        : int.tryParse(priceKurus?.toString() ?? '') ?? 0;
+    if (value <= 0) return tr(context, 'price_not_set');
+    final lira = value / 100.0;
+    final formatted = lira == lira.roundToDouble()
+        ? lira.toStringAsFixed(0)
+        : lira.toStringAsFixed(2);
+    return '$formatted ₺';
   }
 
   Future<void> _activate() async {
@@ -1388,6 +1485,85 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               tr(context, 'subscription_required'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: mutedColor, height: 1.5),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: panelColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: purpleColor.withOpacity(0.6)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          tr(context, 'prices_title'),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: tr(context, 'refresh_prices'),
+                        onPressed: _loadingPrices ? null : _refreshPrices,
+                        icon: const Icon(Icons.refresh, color: cyanColor),
+                      ),
+                    ],
+                  ),
+                  if (_loadingPrices && _prices.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  else if (_pricesFailed && _prices.isEmpty)
+                    Text(
+                      tr(context, 'prices_unavailable'),
+                      style: const TextStyle(color: Colors.orangeAccent),
+                    )
+                  else if (_prices.isEmpty)
+                    Text(
+                      tr(context, 'prices_unavailable'),
+                      style: const TextStyle(color: mutedColor),
+                    )
+                  else
+                    ..._prices.map((price) {
+                      final planKey = price['plan_key']?.toString();
+                      final planName = _planLabel(
+                        planKey,
+                        price['plan_name']?.toString(),
+                      );
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(planName)),
+                            const SizedBox(width: 12),
+                            Text(
+                              _formatTryPrice(price['price_kurus']),
+                              style: const TextStyle(
+                                color: cyanColor,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  const Divider(color: Colors.white12, height: 22),
+                  Text(
+                    tr(context, 'pricing_note'),
+                    style: const TextStyle(
+                      color: mutedColor,
+                      fontSize: 11,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 18),
             Container(
