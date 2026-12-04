@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bluetooth_serial_next/bluetooth_serial_next.dart' as bt;
-import 'package:serial_port_core/serial_port_core.dart' show SerialPort;
 import 'package:usb_serial_next/usb_serial_next.dart' as usb;
 
 /// Transport types supported by the generic ELM327 serial engine.
@@ -184,8 +183,8 @@ class Obd2Engine {
   }
 
   Future<List<ObdDiscoveredDevice>> scanUsbDevices() async {
-    final usb = usb.UsbSerial.instance;
-    final devices = await usb.listDevices();
+    final usbSerial = usb.UsbSerial.instance;
+    final devices = await usbSerial.listDevices();
     final result = <ObdDiscoveredDevice>[];
 
     for (final dynamic device in devices) {
@@ -290,30 +289,28 @@ class Obd2Engine {
 
   Future<ObdConnectResult> connectUsb(dynamic usbDevice) async {
     await disconnect();
-    final usb = usb.UsbSerial.instance;
+    final usbSerial = usb.UsbSerial.instance;
     Object? firstError;
 
     // ELM327 adapters commonly use 38400 or 115200 baud. Try 38400 first,
     // then reopen at 115200 if the adapter does not identify itself.
     for (final baudRate in const [38400, 115200]) {
-      SerialPort? port;
       try {
-        port = await usb.open(
+        // Keep the opened port in a final, non-null variable. This avoids
+        // nullable promotion problems inside the transport callbacks.
+        final openedPort = await usbSerial.open(
           usbDevice,
           config: usb.SerialConfig(baudRate: baudRate),
         );
         final transport = _ObdTransport(
-          input: port.input,
-          writeBytes: (bytes) => port!.write(bytes),
-          closeTransport: () => port!.close(),
+          input: openedPort.input,
+          writeBytes: (bytes) => openedPort.write(bytes),
+          closeTransport: () => openedPort.close(),
           description: 'USB serial • $baudRate baud',
         );
         return await _attachAndInitialize(transport);
       } catch (error) {
         firstError ??= error;
-        try {
-          await port?.close();
-        } catch (_) {}
         await disconnect();
       }
     }
@@ -767,4 +764,3 @@ class Obd2Decoder {
     return match?.group(0);
   }
 }
-
