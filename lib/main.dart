@@ -16,6 +16,9 @@ import 'diagnostics/obd2_engine.dart';
 
 bool firebaseInitialized = false;
 
+final ValueNotifier<bool> demoModeEnabled =
+    ValueNotifier<bool>(false);
+
 // Securely remember login details only when the user enables the option.
 final FlutterSecureStorage secureLoginStorage = FlutterSecureStorage();
 const String rememberedEmailKey = 'shamtur_remembered_email';
@@ -1072,7 +1075,31 @@ Future<void> confirmAndLogout(BuildContext context) async {
       backgroundColor: panelColor,
       title: Text(tr(context, 'confirm_logout_title')),
       content: Text(tr(context, 'confirm_logout_message')),
-      actions: [
+      actions: [ValueListenableBuilder<bool>(
+  valueListenable: demoModeEnabled,
+  builder: (context, enabled, _) {
+    return IconButton(
+      tooltip: enabled ? 'Disable Demo Mode' : 'Enable Demo Mode',
+      icon: Icon(
+        Icons.science,
+        color: enabled ? Colors.orangeAccent : mutedColor,
+      ),
+      onPressed: () {
+        demoModeEnabled.value = !enabled;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              demoModeEnabled.value
+                  ? 'DEMO MODE ENABLED - Simulated Data'
+                  : 'DEMO MODE DISABLED - Real Connection',
+            ),
+          ),
+        );
+      },
+    );
+  },
+),
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
           child: Text(tr(context, 'cancel')),
