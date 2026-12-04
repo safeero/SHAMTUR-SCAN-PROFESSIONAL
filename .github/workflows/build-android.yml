@@ -85,14 +85,37 @@ jobs:
 
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install 'platforms;android-37.0' 'build-tools;37.0.0'
 
-          # The package ID is android-37.0, while the SDK manager installs the
-          # platform directory as android-37. Gradle compileSdk 37 uses android-37.
-          if [[ ! -f "$SDK_ROOT/platforms/android-37/android.jar" ]]; then
-            echo 'ERROR: Android API 37 platform android.jar was not found.'
+          # Android SDK Manager publishes the API 37.0 package under the
+          # versioned folder android-37.0, while AGP/Gradle resolves
+          # compileSdk 37 using the unversioned folder android-37.
+          # Create the compatibility symlink documented for this API 37 SDK
+          # packaging mismatch, then verify the exact path Gradle will use.
+          VERSIONED_PLATFORM="$SDK_ROOT/platforms/android-37.0"
+          GRADLE_PLATFORM="$SDK_ROOT/platforms/android-37"
+
+          if [[ -f "$VERSIONED_PLATFORM/android.jar" ]]; then
+            if [[ ! -e "$GRADLE_PLATFORM" && ! -L "$GRADLE_PLATFORM" ]]; then
+              ln -s 'android-37.0' "$GRADLE_PLATFORM"
+            elif [[ ! -f "$GRADLE_PLATFORM/android.jar" ]]; then
+              if [[ -L "$GRADLE_PLATFORM" ]]; then
+                rm "$GRADLE_PLATFORM"
+                ln -s 'android-37.0' "$GRADLE_PLATFORM"
+              else
+                echo "ERROR: $GRADLE_PLATFORM exists but has no android.jar."
+                find "$SDK_ROOT/platforms" -maxdepth 2 -name android.jar -print || true
+                exit 1
+              fi
+            fi
+          elif [[ ! -f "$GRADLE_PLATFORM/android.jar" ]]; then
+            echo 'ERROR: Android API 37.0 platform android.jar was not found.'
             find "$SDK_ROOT/platforms" -maxdepth 2 -name android.jar -print || true
             exit 1
           fi
-          echo 'Android API 37 platform is ready.'
+
+          test -f "$GRADLE_PLATFORM/android.jar"
+          echo 'Android API 37 platform is ready for Gradle:'
+          ls -ld "$VERSIONED_PLATFORM" "$GRADLE_PLATFORM"
+          ls -l "$GRADLE_PLATFORM/android.jar"
 
       - name: Set compileSdk to 37
         shell: bash
