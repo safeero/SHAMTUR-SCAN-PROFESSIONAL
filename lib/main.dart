@@ -3011,34 +3011,33 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
 // HOME SCREEN
 // -----------------------------------------------------------------------------
 
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const modules = <({String key, IconData icon})>[
-    (key: 'dtc', icon: Icons.car_repair),
-    (key: 'live', icon: Icons.monitor_heart),
-    (key: 'ev', icon: Icons.battery_charging_full),
-    (key: 'ecu', icon: Icons.memory),
-    (key: 'abs', icon: Icons.speed),
-    (key: 'airbag', icon: Icons.air),
-    (key: 'bcm', icon: Icons.electrical_services),
-    (key: 'tcu', icon: Icons.settings),
-    (key: 'key', icon: Icons.key),
-    (key: 'service', icon: Icons.build),
-    (key: 'reports', icon: Icons.description),
-    (key: 'history', icon: Icons.history),
+  static const modules = <({String key, IconData icon, Color color})>[
+    (key: 'dtc', icon: Icons.car_repair, color: Color(0xFFFF563D)),
+    (key: 'live', icon: Icons.monitor_heart, color: Color(0xFF00DFFF)),
+    (key: 'ev', icon: Icons.battery_charging_full, color: Color(0xFF45FF70)),
+    (key: 'reports', icon: Icons.description, color: Color(0xFFB66CFF)),
+    (key: 'ecu', icon: Icons.memory, color: Color(0xFF00CFFF)),
+    (key: 'service', icon: Icons.build, color: Color(0xFFFFB52E)),
   ];
 
   void openModule(BuildContext context, String key) {
     if (key == 'dtc') {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const DtcDiagnosticsScreen()),
+        MaterialPageRoute(
+          builder: (_) => const DtcDiagnosticsScreen(),
+        ),
       );
     } else if (key == 'live') {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const LiveDataScreen()),
+        MaterialPageRoute(
+          builder: (_) => const LiveDataScreen(),
+        ),
       );
     } else {
       Navigator.push(
@@ -3050,199 +3049,440 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
+  void openSettings(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const SettingsScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF030916),
+
       appBar: AppBar(
-        title: const Text(
-          'SHAMTUR SCAN',
-          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.4),
+        backgroundColor: const Color(0xFF030916),
+        elevation: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'SHAMTUR',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
+              ),
+            ),
+            Text(
+              'SCAN PROFESSIONAL',
+              style: TextStyle(
+                color: Color(0xFF00DFFF),
+                fontSize: 10,
+                letterSpacing: 3,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(
+              Icons.menu,
+              color: Color(0xFF00DFFF),
+              size: 29,
+            ),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
         ),
         actions: [
           IconButton(
-            tooltip: diagnosticText(context, 'obd_connection'),
+            icon: const Icon(Icons.language, color: Color(0xFF00DFFF)),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const DtcDiagnosticsScreen()),
+              showModalBottomSheet(
+                context: context,
+                backgroundColor: panelColor,
+                builder: (_) => const SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: LanguageSelector(),
+                  ),
+                ),
               );
             },
-            icon: const Icon(Icons.bluetooth_searching),
           ),
           IconButton(
-            tooltip: tr(context, 'subscription_title'),
-            onPressed: () {
-              final user = FirebaseAuth.instance.currentUser;
-              if (user == null) return;
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SubscriptionScreen(user: user),
-                ),
-              );
-            },
-            icon: const Icon(Icons.card_membership_outlined),
-          ),
-          IconButton(
-            tooltip: tr(context, 'settings'),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              );
-            },
-            icon: const Icon(Icons.settings_outlined),
-          ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
-            tooltip: tr(context, 'more_options'),
-            onSelected: (value) async {
-              if (value == 'exit_app') {
-                // Close the app but preserve the Firebase session.
-                SystemNavigator.pop();
-              } else if (value == 'logout') {
-                await confirmAndLogout(context);
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem<String>(
-                value: 'exit_app',
-                child: Row(
-                  children: [
-                    const Icon(Icons.exit_to_app, size: 20),
-                    const SizedBox(width: 10),
-                    Flexible(child: Text(tr(context, 'exit_app'))),
-                  ],
-                ),
-              ),
-              PopupMenuItem<String>(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    const Icon(Icons.logout, color: Colors.orangeAccent, size: 20),
-                    const SizedBox(width: 10),
-                    Text(tr(context, 'logout')),
-                  ],
-                ),
-              ),
-            ],
+            icon: const Icon(Icons.settings, color: Color(0xFF00DFFF)),
+            onPressed: () => openSettings(context),
           ),
         ],
       ),
+
+      drawer: Drawer(
+        backgroundColor: const Color(0xFF071426),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'SHAMTUR SCAN',
+                style: TextStyle(
+                  color: Color(0xFF00DFFF),
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Divider(color: Colors.white24),
+              ListTile(
+                leading: const Icon(Icons.home, color: cyanColor),
+                title: Text(tr(context, 'home')),
+                onTap: () => Navigator.pop(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.settings, color: cyanColor),
+                title: Text(tr(context, 'settings')),
+                onTap: () {
+                  Navigator.pop(context);
+                  openSettings(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.card_membership, color: cyanColor),
+                title: Text(tr(context, 'subscription_title')),
+                onTap: () {
+                  Navigator.pop(context);
+                  final user = FirebaseAuth.instance.currentUser;
+                  if (user != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SubscriptionScreen(user: user),
+                      ),
+                    );
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.orangeAccent),
+                title: Text(tr(context, 'logout')),
+                onTap: () {
+                  Navigator.pop(context);
+                  confirmAndLogout(context);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+
+            // HERO SECTION
             Container(
-              padding: const EdgeInsets.all(18),
+              height: 265,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: cyanColor.withOpacity(0.65)),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: const Color(0xFF00BFFF),
+                  width: 1.3,
+                ),
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF142B49), Color(0xFF17112F)],
+                  colors: [
+                    Color(0xFF071B32),
+                    Color(0xFF020711),
+                    Color(0xFF092747),
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF00BFFF).withOpacity(0.20),
+                    blurRadius: 20,
+                  ),
+                ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
                 children: [
-                  Text(
-                    tr(context, 'professional_system'),
-                    style: const TextStyle(
-                      color: Color(0xFF62E8FF),
-                      fontWeight: FontWeight.bold,
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/vehicle_image_details.webp',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Center(
+                        child: Icon(
+                          Icons.directions_car,
+                          color: Color(0xFF00DFFF),
+                          size: 110,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    '${tr(context, 'vehicle')}: ${tr(context, 'not_selected')}',
-                    style: const TextStyle(fontSize: 16),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.15),
+                            Colors.black.withOpacity(0.45),
+                            const Color(0xFF030916).withOpacity(0.95),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: deviceConnected,
-                    builder: (context, connected, _) {
-                      return Row(
-                        children: [
-                          Icon(
-                            connected
-                                ? Icons.bluetooth_connected
-                                : Icons.bluetooth_disabled,
-                            color: connected ? Colors.greenAccent : Colors.orange,
-                            size: 18,
+                  Positioned(
+                    top: 15,
+                    left: 15,
+                    right: 15,
+                    child: Text(
+                      tr(context, 'professional_system'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF8DEEFF),
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 18,
+                    left: 15,
+                    right: 15,
+                    child: Column(
+                      children: [
+                        const Text(
+                          'SHAMTUR SCAN',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 27,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              tr(context, connected
-                                  ? 'obd_connected'
-                                  : 'obd_not_connected'),
+                        ),
+                        const Text(
+                          'ADVANCED VEHICLE DIAGNOSTICS',
+                          style: TextStyle(
+                            color: Color(0xFF00DFFF),
+                            fontSize: 11,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 49,
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF007DDB),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                                side: const BorderSide(
+                                  color: Color(0xFF00DFFF),
+                                ),
+                              ),
+                            ),
+                            onPressed: () => openModule(context, 'dtc'),
+                            icon: const Icon(Icons.play_arrow, size: 28),
+                            label: Text(
+                              tr(context, 'dtc'),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    tr(context, 'connection_selection_notice'),
-                    style: const TextStyle(
-                      color: Colors.orangeAccent,
-                      fontSize: 12,
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              tr(context, 'modules'),
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.7,
-              ),
+
+            const SizedBox(height: 18),
+
+            // CONNECTION STATUS
+            ValueListenableBuilder<bool>(
+              valueListenable: deviceConnected,
+              builder: (context, connected, _) {
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF07182B),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: connected
+                          ? Colors.greenAccent
+                          : const Color(0xFF008DCE),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (connected
+                                ? Colors.greenAccent
+                                : const Color(0xFF00BFFF))
+                            .withOpacity(0.12),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        connected
+                            ? Icons.bluetooth_connected
+                            : Icons.bluetooth_disabled,
+                        color: connected
+                            ? Colors.greenAccent
+                            : const Color(0xFF00DFFF),
+                        size: 35,
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tr(context, connected
+                                  ? 'obd_connected'
+                                  : 'obd_not_connected'),
+                              style: TextStyle(
+                                color: connected
+                                    ? Colors.greenAccent
+                                    : Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'OBD2 • Bluetooth / USB / Wi-Fi',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => openModule(context, 'dtc'),
+                        icon: const Icon(
+                          Icons.arrow_forward_ios,
+                          color: Color(0xFF00DFFF),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: 12),
+
+            const SizedBox(height: 23),
+
+            // MODULES TITLE
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 25,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00DFFF),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    tr(context, 'modules'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const Text(
+                  'PRO EDITION',
+                  style: TextStyle(
+                    color: Color(0xFF00DFFF),
+                    fontSize: 10,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+            // DIAGNOSTIC MODULES
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: modules.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 1.28,
+                childAspectRatio: 1.13,
               ),
               itemBuilder: (context, index) {
                 final module = modules[index];
+
                 return InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(17),
                   onTap: () => openModule(context, module.key),
                   child: Container(
+                    padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(
-                      color: panelColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: purpleColor.withOpacity(0.7)),
+                      color: const Color(0xFF07182B),
+                      borderRadius: BorderRadius.circular(17),
+                      border: Border.all(
+                        color: module.color.withOpacity(0.75),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: module.color.withOpacity(0.12),
+                          blurRadius: 12,
+                        ),
+                      ],
                     ),
-                    padding: const EdgeInsets.all(12),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(module.icon, color: cyanColor, size: 30),
-                        const SizedBox(height: 10),
+                        Icon(
+                          module.icon,
+                          color: module.color,
+                          size: 43,
+                        ),
+                        const SizedBox(height: 13),
                         Text(
                           tr(context, module.key),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          tr(context, 'open_module'),
                           style: const TextStyle(
-                            color: Colors.orangeAccent,
-                            fontSize: 11,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
                           ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Icon(
+                          Icons.arrow_forward_ios,
+                          color: Color(0xFF00BFFF),
+                          size: 13,
                         ),
                       ],
                     ),
@@ -3250,13 +3490,42 @@ class HomeScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 18),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.asset(
-                'assets/images/vehicle_image_details.webp',
-                height: 150,
-                fit: BoxFit.cover,
+
+            const SizedBox(height: 22),
+
+            // FOOTER
+            Container(
+              padding: const EdgeInsets.symmetric(
+                vertical: 17,
+                horizontal: 12,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFF07182B),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(
+                  color: const Color(0xFF007DBD),
+                ),
+              ),
+              child: const Column(
+                children: [
+                  Text(
+                    'SHAMTUR SCAN',
+                    style: TextStyle(
+                      color: Color(0xFF00DFFF),
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                      fontSize: 17,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'Drive Smart • Diagnose Better',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
