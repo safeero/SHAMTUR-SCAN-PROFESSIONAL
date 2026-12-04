@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -7,6 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 bool firebaseInitialized = false;
 
+const String shamturApiBaseUrl =
+    'https://shamtur-scan-api.bakri-allababidi.workers.dev';
+
 const Color bgColor = Color(0xFF080D1B);
 const Color panelColor = Color(0xFF111D32);
 const Color cyanColor = Color(0xFF35DFFF);
@@ -15,16 +21,13 @@ const Color mutedColor = Color(0xFF9BAAC2);
 
 final ValueNotifier<String> connectionType =
     ValueNotifier<String>('Bluetooth');
-final ValueNotifier<bool> deviceConnected =
-    ValueNotifier<bool>(false);
-
+final ValueNotifier<bool> deviceConnected = ValueNotifier<bool>(false);
 final ValueNotifier<Locale> appLocale =
     ValueNotifier<Locale>(const Locale('ar'));
 
 Future<void> changeLanguage(String languageCode) async {
-  final locale = Locale(languageCode);
-  appLocale.value = locale;
-
+  if (!['ar', 'en', 'tr'].contains(languageCode)) return;
+  appLocale.value = Locale(languageCode);
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('app_language', languageCode);
 }
@@ -43,7 +46,6 @@ Future<void> main() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     final savedLanguage = prefs.getString('app_language') ?? 'ar';
-
     if (['ar', 'en', 'tr'].contains(savedLanguage)) {
       appLocale.value = Locale(savedLanguage);
     }
@@ -54,7 +56,150 @@ Future<void> main() async {
   runApp(const ShamturScanApp());
 }
 
+// -----------------------------------------------------------------------------
+// CLOUD WORKER API
+// -----------------------------------------------------------------------------
+
+class ShamturApiException implements Exception {
+  const ShamturApiException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
+
+class ShamturApi {
+  ShamturApi._();
+
+  static Future<Map<String, dynamic>> _request({
+    required String path,
+    required User user,
+    String method = 'GET',
+    Map<String, dynamic>? body,
+  }) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+
+    try {
+      final token = await user.getIdToken(true);
+      if (token == null || token.isEmpty) {
+        throw const ShamturApiException('تعذر الحصول على رمز تسجيل الدخول. أعد تسجيل الدخول.');
+      }
+
+      final uri = Uri.parse('$shamturApiBaseUrl$path');
+      final HttpClientRequest request = method == 'POST'
+          ? await client.postUrl(uri)
+          : await client.getUrl(uri);
+
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(body));
+      }
+
+      final response = await request.close().timeout(
+            const Duration(seconds: 30),
+          );
+      final responseText = await response.transform(utf8.decoder).join();
+
+      Map<String, dynamic> decoded;
+      try {
+        final value = jsonDecode(responseText);
+        if (value is! Map) {
+          throw const FormatException('Invalid API response');
+        }
+        decoded = Map<String, dynamic>.from(value);
+      } catch (_) {
+        throw ShamturApiException(
+          'وصل رد غير مفهوم من الخادم (HTTP ${response.statusCode}).',
+          statusCode: response.statusCode,
+        );
+      }
+
+      if (response.statusCode < 200 || response.statusCode >= 300 ||
+          decoded['ok'] == false) {
+        throw ShamturApiException(
+          (decoded['error'] ?? 'تعذر تنفيذ الطلب.').toString(),
+          statusCode: response.statusCode,
+        );
+      }
+
+      return decoded;
+    } on ShamturApiException {
+      rethrow;
+    } on SocketException {
+      throw const ShamturApiException(
+        'تعذر الاتصال بالإنترنت أو بخدمة الاشتراكات. تحقق من اتصالك وحاول مجدداً.',
+      );
+    } on HttpException {
+      throw const ShamturApiException('تعذر الاتصال بخدمة الاشتراكات حالياً.');
+    } on FormatException {
+      throw const ShamturApiException('تعذر قراءة رد خدمة الاشتراكات.');
+    } catch (error) {
+      throw ShamturApiException('حدث خطأ أثناء الاتصال بالخدمة: $error');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static Future<Map<String, dynamic>?> getSubscription(User user) async {
+    final data = await _request(
+      path: '/api/subscription',
+      user: user,
+    );
+    final subscription = data['subscription'];
+    if (subscription == null) return null;
+    if (subscription is! Map) {
+      throw const ShamturApiException('بيانات الاشتراك المستلمة غير صحيحة.');
+    }
+    return Map<String, dynamic>.from(subscription);
+  }
+
+  static Future<Map<String, dynamic>> activateCode(
+    User user,
+    String code,
+  ) {
+    return _request(
+      path: '/api/activate',
+      user: user,
+      method: 'POST',
+      body: {'code': code.trim()},
+    );
+  }
+}
+
+bool isSubscriptionActive(Map<String, dynamic>? subscription) {
+  if (subscription == null) return false;
+  if (subscription['status']?.toString() != 'active') return false;
+
+  final lifetime = subscription['is_lifetime'] == true ||
+      subscription['is_lifetime'] == 1 ||
+      subscription['is_lifetime'] == '1';
+  if (lifetime) return true;
+
+  final expiresAt = subscription['expires_at'];
+  if (expiresAt is! num) return false;
+  return expiresAt.toInt() >
+      DateTime.now().millisecondsSinceEpoch ~/ 1000;
+}
+
+String formatSubscriptionDate(dynamic seconds) {
+  if (seconds is! num || seconds <= 0) return '—';
+  final date = DateTime.fromMillisecondsSinceEpoch(
+    seconds.toInt() * 1000,
+  ).toLocal();
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
+}
+
+// -----------------------------------------------------------------------------
 // TRANSLATIONS
+// -----------------------------------------------------------------------------
 
 const Map<String, Map<String, String>> translations = {
   'ar': {
@@ -65,12 +210,12 @@ const Map<String, Map<String, String>> translations = {
     'feature_service': 'وظائف الصيانة والخدمة',
     'login': 'تسجيل الدخول',
     'signup': 'إنشاء حساب جديد',
-    'activate': 'دخول الحساب',
+    'activate': 'تفعيل / تجديد الاشتراك',
     'trial': 'تجربة مجانية لمدة 24 ساعة',
     'trial_title': 'التجربة المجانية',
     'trial_message': 'التجربة المجانية لمدة 24 ساعة غير متاحة حالياً.',
     'ok': 'حسنًا',
-    'trial_once': 'يمكنك استخدام التطبيق مجاناً بعد تأكيد بريدك الإلكتروني',
+    'trial_once': 'يمكنك استخدام التطبيق بعد تأكيد بريدك الإلكتروني وتفعيل الاشتراك',
     'language': 'اللغة',
     'settings': 'الإعدادات',
     'connection_settings': 'إعدادات الاتصال',
@@ -143,7 +288,7 @@ const Map<String, Map<String, String>> translations = {
     'signup_success': 'تم إنشاء الحساب. أرسلنا رسالة تحقق إلى بريدك الإلكتروني. أكّد بريدك ثم سجّل الدخول.',
     'email_unverified': 'يجب تأكيد البريد الإلكتروني أولاً. أرسلنا لك رسالة تحقق جديدة.',
     'login_success': 'تم تسجيل الدخول بنجاح. أهلاً بك في SHAMTUR SCAN.',
-    'activation_message': 'تم تسجيل الدخول بنجاح.',
+    'activation_message': 'أدخل كود التفعيل الخاص بك لإكمال الاشتراك.',
     'email_exists': 'هذا البريد الإلكتروني مسجل مسبقاً.',
     'bad_email': 'صيغة البريد الإلكتروني غير صحيحة.',
     'weak_password': 'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.',
@@ -153,9 +298,33 @@ const Map<String, Map<String, String>> translations = {
     'operation_disabled': 'تسجيل الدخول بالبريد غير مفعّل في إعدادات Firebase.',
     'unexpected_error': 'حدث خطأ غير متوقع',
     'signup_note': 'أنشئ حساباً باستخدام بريدك الإلكتروني، ثم أكّد البريد قبل تسجيل الدخول.',
-    'login_note': 'الدخول إلى التطبيق مجاني بعد تأكيد البريد الإلكتروني.',
+    'login_note': 'يجب تأكيد البريد الإلكتروني ووجود اشتراك فعال للدخول إلى التطبيق.',
+    'forgot_password': 'نسيت كلمة المرور؟',
+    'reset_sent': 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
+    'subscription_title': 'اشتراكي',
+    'subscription_required': 'يلزم تفعيل اشتراك لاستخدام التطبيق.',
+    'subscription_active': 'الاشتراك فعال',
+    'subscription_expired': 'الاشتراك منتهي',
+    'subscription_paused': 'الاشتراك موقوف مؤقتاً',
+    'subscription_missing': 'لا يوجد اشتراك لهذا الحساب بعد.',
+    'plan_name': 'نوع الاشتراك',
+    'start_date': 'تاريخ البداية',
+    'end_date': 'تاريخ الانتهاء',
+    'lifetime': 'دائم',
+    'activation_code': 'كود التفعيل',
+    'activation_hint': 'أدخل الكود الذي استلمته من الإدارة',
+    'activate_now': 'تفعيل الاشتراك',
+    'refresh_subscription': 'تحديث حالة الاشتراك',
+    'continue_app': 'متابعة إلى التطبيق',
+    'logout': 'تسجيل الخروج',
+    'code_required': 'يرجى إدخال كود التفعيل',
+    'activation_success': 'تم تفعيل الاشتراك بنجاح.',
+    'subscription_loaded': 'تم تحديث بيانات الاشتراك.',
+    'subscription_network_error': 'تعذر الوصول إلى خدمة الاشتراكات. حاول مرة أخرى.',
+    'subscription_paused_contact': 'اشتراكك موقوف من الإدارة. يرجى التواصل مع الإدارة.',
+    'subscription_not_active': 'لا يمكن الدخول قبل تفعيل اشتراك صالح.',
+    'signed_out': 'تم تسجيل الخروج.',
   },
-
   'en': {
     'welcome_desc': 'Professional vehicle inspection and diagnostic system',
     'feature_dtc': 'Vehicle fault diagnostics',
@@ -164,12 +333,12 @@ const Map<String, Map<String, String>> translations = {
     'feature_service': 'Maintenance and service functions',
     'login': 'Login',
     'signup': 'Create New Account',
-    'activate': 'Account Login',
+    'activate': 'Activate / Renew Subscription',
     'trial': '24-Hour Free Trial',
     'trial_title': 'Free Trial',
     'trial_message': 'The 24-hour free trial is not currently available.',
     'ok': 'OK',
-    'trial_once': 'Use the app for free after verifying your email',
+    'trial_once': 'Verify your email and activate a subscription to use the app',
     'language': 'Language',
     'settings': 'Settings',
     'connection_settings': 'Connection Settings',
@@ -242,7 +411,7 @@ const Map<String, Map<String, String>> translations = {
     'signup_success': 'Account created. A verification email has been sent. Please verify your email before logging in.',
     'email_unverified': 'Please verify your email first. A new verification email has been sent.',
     'login_success': 'Login successful. Welcome to SHAMTUR SCAN.',
-    'activation_message': 'Login successful.',
+    'activation_message': 'Enter your activation code to complete your subscription.',
     'email_exists': 'This email address is already registered.',
     'bad_email': 'The email address is invalid.',
     'weak_password': 'Password is too weak. Use at least 6 characters.',
@@ -252,9 +421,33 @@ const Map<String, Map<String, String>> translations = {
     'operation_disabled': 'Email sign-in is not enabled in Firebase settings.',
     'unexpected_error': 'Unexpected error',
     'signup_note': 'Create an account using your email address, then verify your email before logging in.',
-    'login_note': 'App access is free after email verification.',
+    'login_note': 'Verify your email and activate a valid subscription to enter the app.',
+    'forgot_password': 'Forgot password?',
+    'reset_sent': 'A password reset link has been sent to your email.',
+    'subscription_title': 'My Subscription',
+    'subscription_required': 'An active subscription is required to use the app.',
+    'subscription_active': 'Subscription active',
+    'subscription_expired': 'Subscription expired',
+    'subscription_paused': 'Subscription paused',
+    'subscription_missing': 'This account does not have a subscription yet.',
+    'plan_name': 'Plan',
+    'start_date': 'Start date',
+    'end_date': 'Expiry date',
+    'lifetime': 'Lifetime',
+    'activation_code': 'Activation code',
+    'activation_hint': 'Enter the code provided by the administrator',
+    'activate_now': 'Activate subscription',
+    'refresh_subscription': 'Refresh subscription status',
+    'continue_app': 'Continue to app',
+    'logout': 'Sign out',
+    'code_required': 'Please enter an activation code',
+    'activation_success': 'Subscription activated successfully.',
+    'subscription_loaded': 'Subscription details updated.',
+    'subscription_network_error': 'Could not reach the subscription service. Try again.',
+    'subscription_paused_contact': 'Your subscription is paused by the administrator. Please contact support.',
+    'subscription_not_active': 'A valid subscription is required before entering the app.',
+    'signed_out': 'You have been signed out.',
   },
-
   'tr': {
     'welcome_desc': 'Profesyonel araç kontrol ve arıza tespit sistemi',
     'feature_dtc': 'Araç arıza teşhisi',
@@ -263,12 +456,12 @@ const Map<String, Map<String, String>> translations = {
     'feature_service': 'Bakım ve servis fonksiyonları',
     'login': 'Giriş Yap',
     'signup': 'Yeni Hesap Oluştur',
-    'activate': 'Hesaba Giriş',
+    'activate': 'Aboneliği Etkinleştir / Yenile',
     'trial': '24 Saat Ücretsiz Deneme',
     'trial_title': 'Ücretsiz Deneme',
     'trial_message': '24 saatlik ücretsiz deneme şu anda kullanılamıyor.',
     'ok': 'Tamam',
-    'trial_once': 'E-postanızı doğruladıktan sonra uygulamayı ücretsiz kullanabilirsiniz',
+    'trial_once': 'Uygulamayı kullanmak için e-postanızı doğrulayın ve aboneliğinizi etkinleştirin',
     'language': 'Dil',
     'settings': 'Ayarlar',
     'connection_settings': 'Bağlantı Ayarları',
@@ -341,7 +534,7 @@ const Map<String, Map<String, String>> translations = {
     'signup_success': 'Hesap oluşturuldu. E-posta doğrulama mesajı gönderildi. Giriş yapmadan önce e-postanızı doğrulayın.',
     'email_unverified': 'Önce e-posta adresinizi doğrulayın. Yeni bir doğrulama e-postası gönderildi.',
     'login_success': 'Giriş başarılı. SHAMTUR SCAN uygulamasına hoş geldiniz.',
-    'activation_message': 'Giriş başarılı.',
+    'activation_message': 'Aboneliğinizi tamamlamak için etkinleştirme kodunuzu girin.',
     'email_exists': 'Bu e-posta adresi zaten kayıtlı.',
     'bad_email': 'E-posta adresi geçersiz.',
     'weak_password': 'Şifre çok zayıf. En az 6 karakter kullanın.',
@@ -351,18 +544,43 @@ const Map<String, Map<String, String>> translations = {
     'operation_disabled': 'Firebase ayarlarında e-posta ile giriş etkin değil.',
     'unexpected_error': 'Beklenmeyen hata',
     'signup_note': 'E-posta adresinizle bir hesap oluşturun ve giriş yapmadan önce e-postanızı doğrulayın.',
-    'login_note': 'E-posta doğrulamasından sonra uygulamaya erişim ücretsizdir.',
+    'login_note': 'Uygulamaya girmek için e-postanızı doğrulayın ve geçerli bir aboneliği etkinleştirin.',
+    'forgot_password': 'Şifremi unuttum',
+    'reset_sent': 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.',
+    'subscription_title': 'Aboneliğim',
+    'subscription_required': 'Uygulamayı kullanmak için aktif abonelik gerekir.',
+    'subscription_active': 'Abonelik aktif',
+    'subscription_expired': 'Abonelik süresi doldu',
+    'subscription_paused': 'Abonelik duraklatıldı',
+    'subscription_missing': 'Bu hesap için henüz abonelik bulunmuyor.',
+    'plan_name': 'Abonelik türü',
+    'start_date': 'Başlangıç tarihi',
+    'end_date': 'Bitiş tarihi',
+    'lifetime': 'Süresiz',
+    'activation_code': 'Etkinleştirme kodu',
+    'activation_hint': 'Yöneticiden aldığınız kodu girin',
+    'activate_now': 'Aboneliği etkinleştir',
+    'refresh_subscription': 'Abonelik durumunu yenile',
+    'continue_app': 'Uygulamaya devam et',
+    'logout': 'Çıkış yap',
+    'code_required': 'Lütfen etkinleştirme kodunu girin',
+    'activation_success': 'Abonelik başarıyla etkinleştirildi.',
+    'subscription_loaded': 'Abonelik bilgileri güncellendi.',
+    'subscription_network_error': 'Abonelik hizmetine ulaşılamadı. Tekrar deneyin.',
+    'subscription_paused_contact': 'Aboneliğiniz yönetici tarafından duraklatıldı. Lütfen yöneticiyle iletişime geçin.',
+    'subscription_not_active': 'Uygulamaya girmek için geçerli bir abonelik gerekir.',
+    'signed_out': 'Oturum kapatıldı.',
   },
 };
 
 String tr(BuildContext context, String key) {
   final language = Localizations.localeOf(context).languageCode;
-  return translations[language]?[key] ??
-      translations['en']![key] ??
-      key;
+  return translations[language]?[key] ?? translations['en']![key] ?? key;
 }
 
+// -----------------------------------------------------------------------------
 // LANGUAGE SELECTOR
+// -----------------------------------------------------------------------------
 
 class LanguageSelector extends StatelessWidget {
   const LanguageSelector({super.key});
@@ -370,7 +588,6 @@ class LanguageSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = Localizations.localeOf(context).languageCode;
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
       decoration: BoxDecoration(
@@ -407,7 +624,9 @@ class LanguageSelector extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
 // APPLICATION
+// -----------------------------------------------------------------------------
 
 class ShamturScanApp extends StatelessWidget {
   const ShamturScanApp({super.key});
@@ -448,7 +667,9 @@ class ShamturScanApp extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
 // WELCOME SCREEN
+// -----------------------------------------------------------------------------
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -456,9 +677,7 @@ class WelcomeScreen extends StatelessWidget {
   void openPage(BuildContext context, String mode) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => AccessPage(mode: mode),
-      ),
+      MaterialPageRoute(builder: (_) => AccessPage(mode: mode)),
     );
   }
 
@@ -549,6 +768,7 @@ class WelcomeScreen extends StatelessWidget {
                 Text(
                   tr(context, 'trial_once'),
                   style: const TextStyle(color: mutedColor, fontSize: 11),
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
@@ -587,7 +807,9 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-// ACCESS PAGE
+// -----------------------------------------------------------------------------
+// ACCESS PAGE: SIGN UP, LOGIN, AND PASSWORD RESET
+// -----------------------------------------------------------------------------
 
 class AccessPage extends StatefulWidget {
   const AccessPage({super.key, required this.mode});
@@ -626,12 +848,10 @@ class _AccessPageState extends State<AccessPage> {
     );
   }
 
-  // إنشاء ملف المستخدم في Firestore أو تحديث لغته فقط.
   Future<void> _saveUserProfile(User user) async {
     final userRef = FirebaseFirestore.instance
         .collection('users')
         .doc(user.uid);
-
     final userDoc = await userRef.get();
     final language = appLocale.value.languageCode;
 
@@ -642,9 +862,54 @@ class _AccessPageState extends State<AccessPage> {
         'language': language,
       });
     } else {
-      await userRef.update({
-        'language': language,
-      });
+      await userRef.update({'language': language});
+    }
+  }
+
+  Future<void> _openAfterLogin(User user) async {
+    await _saveUserProfile(user);
+
+    if (!mounted) return;
+
+    if (widget.mode == 'activate') {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SubscriptionScreen(user: user),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final subscription = await ShamturApi.getSubscription(user);
+      if (!mounted) return;
+
+      if (isSubscriptionActive(subscription)) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          (route) => false,
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SubscriptionScreen(
+              user: user,
+              initialSubscription: subscription,
+            ),
+          ),
+        );
+      }
+    } on ShamturApiException catch (error) {
+      if (!mounted) return;
+      _showMessage(error.message);
+      // Keep the user signed in so that retrying does not require another login.
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => SubscriptionScreen(user: user)),
+      );
     }
   }
 
@@ -657,7 +922,6 @@ class _AccessPageState extends State<AccessPage> {
     }
 
     setState(() => _isLoading = true);
-
     final email = _emailController.text.trim();
     final password = _passwordController.text;
 
@@ -670,13 +934,10 @@ class _AccessPageState extends State<AccessPage> {
         );
 
         final newUser = credential.user;
-
         if (newUser != null) {
           await newUser.sendEmailVerification();
         }
-
         await FirebaseAuth.instance.signOut();
-
         _showMessage(tr(context, 'signup_success'));
       } else {
         final credential = await FirebaseAuth.instance
@@ -685,10 +946,7 @@ class _AccessPageState extends State<AccessPage> {
           password: password,
         );
 
-        final initialUser = credential.user;
-        await initialUser?.reload();
-
-        // نعيد جلب المستخدم بعد reload للحصول على حالة التحقق المحدثة.
+        await credential.user?.reload();
         final user = FirebaseAuth.instance.currentUser;
 
         if (user == null) {
@@ -699,29 +957,12 @@ class _AccessPageState extends State<AccessPage> {
         if (!user.emailVerified) {
           await user.sendEmailVerification();
           await FirebaseAuth.instance.signOut();
-
           _showMessage(tr(context, 'email_unverified'));
           return;
         }
 
-        // تحديث رمز الدخول لضمان أحدث بيانات التحقق من البريد.
         await user.getIdToken(true);
-
-        // حفظ ملف المستخدم في Firestore.
-        await _saveUserProfile(user);
-
-        if (!mounted) return;
-
-        _showMessage(tr(context, 'login_success'));
-
-        // فتح الصفحة الرئيسية بعد نجاح تسجيل الدخول والحفظ.
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const HomeScreen(),
-          ),
-          (route) => false,
-        );
+        await _openAfterLogin(user);
       }
     } on FirebaseAuthException catch (error) {
       final messages = {
@@ -735,9 +976,7 @@ class _AccessPageState extends State<AccessPage> {
         'network-request-failed': 'network_error',
         'operation-not-allowed': 'operation_disabled',
       };
-
       final key = messages[error.code];
-
       _showMessage(
         key != null
             ? tr(context, key)
@@ -751,6 +990,24 @@ class _AccessPageState extends State<AccessPage> {
       _showMessage('${tr(context, 'unexpected_error')}: $error');
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _sendPasswordReset() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty ||
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      _showMessage(tr(context, 'enter_email'));
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      _showMessage(tr(context, 'reset_sent'));
+    } on FirebaseAuthException catch (error) {
+      _showMessage(
+        '${tr(context, 'unexpected_error')}: ${error.message ?? error.code}',
+      );
     }
   }
 
@@ -841,7 +1098,15 @@ class _AccessPageState extends State<AccessPage> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 28),
+                if (!isSignup)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: _isLoading ? null : _sendPasswordReset,
+                      child: Text(tr(context, 'forgot_password')),
+                    ),
+                  ),
+                const SizedBox(height: 18),
                 SizedBox(
                   height: 52,
                   child: FilledButton(
@@ -887,7 +1152,326 @@ class _AccessPageState extends State<AccessPage> {
   }
 }
 
+// -----------------------------------------------------------------------------
+// SUBSCRIPTION SCREEN: CHECK STATUS, ACTIVATE, AND RENEW
+// -----------------------------------------------------------------------------
+
+class SubscriptionScreen extends StatefulWidget {
+  const SubscriptionScreen({
+    super.key,
+    required this.user,
+    this.initialSubscription,
+  });
+
+  final User user;
+  final Map<String, dynamic>? initialSubscription;
+
+  @override
+  State<SubscriptionScreen> createState() => _SubscriptionScreenState();
+}
+
+class _SubscriptionScreenState extends State<SubscriptionScreen> {
+  final TextEditingController _codeController = TextEditingController();
+  Map<String, dynamic>? _subscription;
+  bool _loadingStatus = false;
+  bool _activating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = widget.initialSubscription;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refreshSubscription(showMessage: false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  void _message(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red.shade800 : null,
+      ),
+    );
+  }
+
+  Future<void> _refreshSubscription({bool showMessage = true}) async {
+    if (_loadingStatus) return;
+    setState(() => _loadingStatus = true);
+    try {
+      final subscription = await ShamturApi.getSubscription(widget.user);
+      if (!mounted) return;
+      setState(() => _subscription = subscription);
+      if (showMessage) _message(tr(context, 'subscription_loaded'));
+    } on ShamturApiException catch (error) {
+      if (mounted) _message(error.message, error: true);
+    } finally {
+      if (mounted) setState(() => _loadingStatus = false);
+    }
+  }
+
+  Future<void> _activate() async {
+    final code = _codeController.text.trim();
+    if (code.isEmpty) {
+      _message(tr(context, 'code_required'), error: true);
+      return;
+    }
+
+    setState(() => _activating = true);
+    try {
+      final result = await ShamturApi.activateCode(widget.user, code);
+      final rawSubscription = result['subscription'];
+      if (rawSubscription is Map) {
+        _subscription = Map<String, dynamic>.from(rawSubscription);
+      } else {
+        await _refreshSubscription(showMessage: false);
+      }
+
+      _codeController.clear();
+      if (!mounted) return;
+
+      if (isSubscriptionActive(_subscription)) {
+        _message(tr(context, 'activation_success'));
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          (route) => false,
+        );
+      } else {
+        setState(() {});
+        _message(
+          tr(context, 'subscription_paused_contact'),
+          error: true,
+        );
+      }
+    } on ShamturApiException catch (error) {
+      if (mounted) _message(error.message, error: true);
+    } catch (error) {
+      if (mounted) _message('$error', error: true);
+    } finally {
+      if (mounted) setState(() => _activating = false);
+    }
+  }
+
+  Future<void> _logout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      (route) => false,
+    );
+  }
+
+  String _statusText() {
+    if (_subscription == null) return tr(context, 'subscription_missing');
+    switch (_subscription!['status']?.toString()) {
+      case 'active':
+        return tr(context, 'subscription_active');
+      case 'paused':
+        return tr(context, 'subscription_paused');
+      case 'expired':
+        return tr(context, 'subscription_expired');
+      default:
+        return tr(context, 'subscription_not_active');
+    }
+  }
+
+  Color _statusColor() {
+    if (isSubscriptionActive(_subscription)) return Colors.greenAccent;
+    if (_subscription?['status']?.toString() == 'paused') {
+      return Colors.orangeAccent;
+    }
+    return Colors.redAccent;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lifetime = _subscription?['is_lifetime'] == true ||
+        _subscription?['is_lifetime'] == 1 ||
+        _subscription?['is_lifetime'] == '1';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr(context, 'subscription_title')),
+        actions: [
+          IconButton(
+            tooltip: tr(context, 'logout'),
+            onPressed: _logout,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: panelColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: purpleColor.withOpacity(0.7)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.user.email ?? '',
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: mutedColor, fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(
+                        isSubscriptionActive(_subscription)
+                            ? Icons.verified
+                            : Icons.info_outline,
+                        color: _statusColor(),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _statusText(),
+                          style: TextStyle(
+                            color: _statusColor(),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 17,
+                          ),
+                        ),
+                      ),
+                      if (_loadingStatus)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _subscriptionInfoRow(
+                    tr(context, 'plan_name'),
+                    (_subscription?['plan_name'] ?? '—').toString(),
+                  ),
+                  const Divider(color: Colors.white12, height: 22),
+                  _subscriptionInfoRow(
+                    tr(context, 'start_date'),
+                    formatSubscriptionDate(_subscription?['starts_at']),
+                  ),
+                  const Divider(color: Colors.white12, height: 22),
+                  _subscriptionInfoRow(
+                    tr(context, 'end_date'),
+                    lifetime
+                        ? tr(context, 'lifetime')
+                        : formatSubscriptionDate(_subscription?['expires_at']),
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: _loadingStatus ? null : _refreshSubscription,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(tr(context, 'refresh_subscription')),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              tr(context, 'subscription_required'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: mutedColor, height: 1.5),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: panelColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cyanColor.withOpacity(0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    tr(context, 'activation_code'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _codeController,
+                    textDirection: TextDirection.ltr,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(
+                      hintText: tr(context, 'activation_hint'),
+                      filled: true,
+                      fillColor: bgColor,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton.icon(
+                      onPressed: _activating ? null : _activate,
+                      icon: _activating
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.key),
+                      label: Text(tr(context, 'activate_now')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_subscription?['status']?.toString() == 'paused') ...[
+              const SizedBox(height: 14),
+              _notice(tr(context, 'subscription_paused_contact')),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _subscriptionInfoRow(String label, String value) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: mutedColor, fontSize: 13),
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
 // HOME SCREEN
+// -----------------------------------------------------------------------------
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -932,6 +1516,20 @@ class HomeScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.4),
         ),
         actions: [
+          IconButton(
+            tooltip: tr(context, 'subscription_title'),
+            onPressed: () {
+              final user = FirebaseAuth.instance.currentUser;
+              if (user == null) return;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SubscriptionScreen(user: user),
+                ),
+              );
+            },
+            icon: const Icon(Icons.card_membership_outlined),
+          ),
           IconButton(
             tooltip: tr(context, 'settings'),
             onPressed: () {
@@ -984,9 +1582,7 @@ class HomeScreen extends StatelessWidget {
                             connected
                                 ? Icons.bluetooth_connected
                                 : Icons.bluetooth_disabled,
-                            color: connected
-                                ? Colors.greenAccent
-                                : Colors.orange,
+                            color: connected ? Colors.greenAccent : Colors.orange,
                             size: 18,
                           ),
                           const SizedBox(width: 8),
@@ -1033,7 +1629,6 @@ class HomeScreen extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final module = modules[index];
-
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => openModule(context, module.key),
@@ -1084,7 +1679,9 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
 // SETTINGS SCREEN
+// -----------------------------------------------------------------------------
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -1142,7 +1739,6 @@ class SettingsScreen extends StatelessWidget {
                               : name == 'USB'
                                   ? 'usb_desc'
                                   : 'wifi_desc';
-
                           return RadioListTile<String>(
                             value: name,
                             groupValue: selected,
@@ -1218,6 +1814,38 @@ class SettingsScreen extends StatelessWidget {
                   label: tr(context, 'platform'),
                   value: tr(context, 'android_only'),
                 ),
+                const Divider(color: Colors.white12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.card_membership, color: cyanColor),
+                  title: Text(tr(context, 'subscription_title')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    final user = FirebaseAuth.instance.currentUser;
+                    if (user == null) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SubscriptionScreen(user: user),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(color: Colors.white12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout, color: Colors.orangeAccent),
+                  title: Text(tr(context, 'logout')),
+                  onTap: () async {
+                    await FirebaseAuth.instance.signOut();
+                    if (!context.mounted) return;
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+                      (route) => false,
+                    );
+                  },
+                ),
               ],
             ),
           ],
@@ -1227,7 +1855,9 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
 // DTC DIAGNOSTICS SCREEN
+// -----------------------------------------------------------------------------
 
 class DtcDiagnosticsScreen extends StatelessWidget {
   const DtcDiagnosticsScreen({super.key});
@@ -1413,7 +2043,9 @@ class DtcDiagnosticsScreen extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
 // REUSABLE UI
+// -----------------------------------------------------------------------------
 
 Widget _sectionHeader(IconData icon, String title) {
   return Row(
@@ -1509,7 +2141,9 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
 // OTHER MODULES
+// -----------------------------------------------------------------------------
 
 class PlaceholderScreen extends StatelessWidget {
   const PlaceholderScreen({super.key, required this.titleKey});
