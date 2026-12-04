@@ -7,10 +7,17 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 bool firebaseInitialized = false;
+
+// Securely remember login details only when the user enables the option.
+final FlutterSecureStorage secureLoginStorage = FlutterSecureStorage();
+const String rememberedEmailKey = 'shamtur_remembered_email';
+const String rememberedPasswordKey = 'shamtur_remembered_password';
+const String rememberLoginFlagKey = 'shamtur_remember_login';
 
 const String shamturApiBaseUrl =
     'https://shamtur-scan-api.bakri-allababidi.workers.dev';
@@ -207,6 +214,28 @@ class ShamturApi {
     );
   }
 
+  static Future<Map<String, dynamic>?> getMyCancellationRequest(User user) async {
+    final data = await _request(
+      path: '/api/my/cancellation-request',
+      user: user,
+    );
+    final request = data['request'];
+    if (request == null) return null;
+    if (request is! Map) {
+      throw const ShamturApiException('بيانات طلب إلغاء الاشتراك غير صحيحة.');
+    }
+    return Map<String, dynamic>.from(request);
+  }
+
+  static Future<Map<String, dynamic>> submitCancellationRequest(User user) {
+    return _request(
+      path: '/api/cancellation-requests',
+      user: user,
+      method: 'POST',
+      body: const {},
+    );
+  }
+
   static Future<List<Map<String, dynamic>>> getMyPaymentRequests(User user) async {
     final data = await _request(
       path: '/api/my/payment-requests',
@@ -352,6 +381,14 @@ const Map<String, Map<String, String>> translations = {
     'signup_note': 'أنشئ حساباً باستخدام بريدك الإلكتروني، ثم أكّد البريد قبل تسجيل الدخول.',
     'login_note': 'يجب تأكيد البريد الإلكتروني ووجود اشتراك فعال للدخول إلى التطبيق.',
     'forgot_password': 'نسيت كلمة المرور؟',
+    'remember_login': 'تذكّر بيانات تسجيل الدخول على هذا الجهاز',
+    'remember_login_note': 'سيتم حفظ البريد وكلمة المرور بشكل مشفّر على هذا الجهاز.',
+    'confirm_logout_title': 'تأكيد تسجيل الخروج',
+    'confirm_logout_message': 'هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟',
+    'cancel': 'إلغاء',
+    'confirm': 'تأكيد',
+    'exit_app': 'إغلاق التطبيق مع الاحتفاظ بتسجيل الدخول',
+    'more_options': 'المزيد من الخيارات',
     'reset_sent': 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
     'subscription_title': 'اشتراكي',
     'subscription_required': 'يلزم تفعيل اشتراك لاستخدام التطبيق.',
@@ -414,12 +451,27 @@ const Map<String, Map<String, String>> translations = {
     'payment_created_at': 'تاريخ الطلب',
     'no_payment_requests': 'لا توجد طلبات دفع حتى الآن.',
     'customer_whatsapp_required': 'أدخل رقم WhatsApp مع رمز الدولة.',
-    'whatsapp_launch_failed': 'تعذر فتح WhatsApp. انسخ رقم الإدارة وحاول من تطبيق WhatsApp.',
+    'whatsapp_launch_failed': 'تعذر فتح WhatsApp. تأكد من تثبيت التطبيق وحاول مرة أخرى.',
     'payment_refresh': 'تحديث الطلبات',
     'payment_instructions': 'تعليمات التحويل',
     'payment_note': 'لا ترسل الإيصال قبل تنفيذ التحويل. لا يتم تفعيل الاشتراك إلا بعد مراجعة الإدارة والتأكد من وصول المبلغ فعلياً.',
     'open_payment_screen': 'الدفع عن طريق التحويل البنكي',
     'admin_whatsapp': 'WhatsApp الإدارة',
+    'copy_account_holder': 'نسخ اسم صاحب الحساب',
+    'account_holder_copied': 'تم نسخ اسم صاحب الحساب.',
+    'whatsapp_contact': 'فتح WhatsApp',
+    'cancellation_management': 'إدارة الاشتراك',
+    'request_cancellation': 'طلب إلغاء الاشتراك',
+    'cancellation_confirm_title': 'تأكيد طلب إلغاء الاشتراك',
+    'cancellation_confirm_message': 'هل تريد إرسال طلب إلغاء الاشتراك إلى الإدارة؟ لن تتغير حالة اشتراكك حتى تتخذ الإدارة قراراً.',
+    'cancellation_submit': 'إرسال طلب الإلغاء',
+    'cancellation_pending': 'طلب إلغاء اشتراكك قيد المراجعة. لن تتغير حالة اشتراكك حتى يصدر قرار الإدارة.',
+    'cancellation_approved': 'تمت الموافقة على طلب إلغاء الاشتراك، وتم إيقاف الاشتراك.',
+    'cancellation_rejected': 'تم رفض طلب إلغاء الاشتراك. اشتراكك ما زال فعالاً.',
+    'cancellation_sent': 'تم إرسال طلب إلغاء الاشتراك إلى الإدارة.',
+    'cancellation_already_pending': 'لديك طلب إلغاء اشتراك قيد المراجعة بالفعل.',
+    'cancellation_failed': 'تعذر إرسال طلب إلغاء الاشتراك. حاول مرة أخرى.',
+    'subscription_cancelled': 'تم إلغاء الاشتراك',
   },
   'en': {
     'welcome_desc': 'Professional vehicle inspection and diagnostic system',
@@ -519,6 +571,14 @@ const Map<String, Map<String, String>> translations = {
     'signup_note': 'Create an account using your email address, then verify your email before logging in.',
     'login_note': 'Verify your email and activate a valid subscription to enter the app.',
     'forgot_password': 'Forgot password?',
+    'remember_login': 'Remember login details on this device',
+    'remember_login_note': 'Your email and password will be stored securely on this device.',
+    'confirm_logout_title': 'Confirm sign out',
+    'confirm_logout_message': 'Are you sure you want to sign out of your account?',
+    'cancel': 'Cancel',
+    'confirm': 'Confirm',
+    'exit_app': 'Close app and keep me signed in',
+    'more_options': 'More options',
     'reset_sent': 'A password reset link has been sent to your email.',
     'subscription_title': 'My Subscription',
     'subscription_required': 'An active subscription is required to use the app.',
@@ -581,12 +641,27 @@ const Map<String, Map<String, String>> translations = {
     'payment_created_at': 'Request date',
     'no_payment_requests': 'There are no payment requests yet.',
     'customer_whatsapp_required': 'Enter your WhatsApp number with country code.',
-    'whatsapp_launch_failed': 'Could not open WhatsApp. Copy the admin number and try WhatsApp manually.',
+    'whatsapp_launch_failed': 'Could not open WhatsApp. Make sure the app is installed and try again.',
     'payment_refresh': 'Refresh requests',
     'payment_instructions': 'Transfer instructions',
     'payment_note': 'Do not send a receipt before making the transfer. Subscription activation happens only after the administrator verifies the funds in the bank account.',
     'open_payment_screen': 'Pay by bank transfer',
     'admin_whatsapp': 'Admin WhatsApp',
+    'copy_account_holder': 'Copy account holder name',
+    'account_holder_copied': 'Account holder name copied.',
+    'whatsapp_contact': 'Open WhatsApp',
+    'cancellation_management': 'Subscription management',
+    'request_cancellation': 'Request subscription cancellation',
+    'cancellation_confirm_title': 'Confirm cancellation request',
+    'cancellation_confirm_message': 'Send a subscription cancellation request to the administrator? Your current subscription status will remain unchanged until the administrator decides.',
+    'cancellation_submit': 'Send cancellation request',
+    'cancellation_pending': 'Your cancellation request is under review. Your current subscription status will remain unchanged until the administrator decides.',
+    'cancellation_approved': 'Your cancellation request was approved and the subscription was stopped.',
+    'cancellation_rejected': 'Your cancellation request was rejected. Your subscription remains active.',
+    'cancellation_sent': 'Your cancellation request was sent to the administrator.',
+    'cancellation_already_pending': 'You already have a cancellation request under review.',
+    'cancellation_failed': 'Could not send the cancellation request. Please try again.',
+    'subscription_cancelled': 'Subscription cancelled',
   },
   'tr': {
     'welcome_desc': 'Profesyonel araç kontrol ve arıza tespit sistemi',
@@ -686,6 +761,14 @@ const Map<String, Map<String, String>> translations = {
     'signup_note': 'E-posta adresinizle bir hesap oluşturun ve giriş yapmadan önce e-postanızı doğrulayın.',
     'login_note': 'Uygulamaya girmek için e-postanızı doğrulayın ve geçerli bir aboneliği etkinleştirin.',
     'forgot_password': 'Şifremi unuttum',
+    'remember_login': 'Giriş bilgilerimi bu cihazda hatırla',
+    'remember_login_note': 'E-posta ve şifreniz bu cihazda güvenli şekilde saklanır.',
+    'confirm_logout_title': 'Çıkış yapmayı onayla',
+    'confirm_logout_message': 'Hesabınızdan çıkış yapmak istediğinizden emin misiniz?',
+    'cancel': 'Vazgeç',
+    'confirm': 'Onayla',
+    'exit_app': 'Oturumu açık tutarak uygulamayı kapat',
+    'more_options': 'Diğer seçenekler',
     'reset_sent': 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.',
     'subscription_title': 'Aboneliğim',
     'subscription_required': 'Uygulamayı kullanmak için aktif abonelik gerekir.',
@@ -748,12 +831,27 @@ const Map<String, Map<String, String>> translations = {
     'payment_created_at': 'Talep tarihi',
     'no_payment_requests': 'Henüz ödeme talebi yok.',
     'customer_whatsapp_required': 'Ülke koduyla birlikte WhatsApp numaranızı girin.',
-    'whatsapp_launch_failed': 'WhatsApp açılamadı. Yönetici numarasını kopyalayıp WhatsApp üzerinden deneyin.',
+    'whatsapp_launch_failed': 'WhatsApp açılamadı. Uygulamanın yüklü olduğundan emin olun ve tekrar deneyin.',
     'payment_refresh': 'Talepleri yenile',
     'payment_instructions': 'Havale talimatları',
     'payment_note': 'Havale yapmadan dekont göndermeyin. Abonelik, yönetici paranın banka hesabına ulaştığını doğruladıktan sonra etkinleştirilir.',
     'open_payment_screen': 'Banka havalesi ile öde',
     'admin_whatsapp': 'Yönetici WhatsApp',
+    'copy_account_holder': 'Hesap sahibinin adını kopyala',
+    'account_holder_copied': 'Hesap sahibinin adı kopyalandı.',
+    'whatsapp_contact': "WhatsApp'ı aç",
+    'cancellation_management': 'Abonelik yönetimi',
+    'request_cancellation': 'Abonelik iptali talep et',
+    'cancellation_confirm_title': 'İptal talebini onayla',
+    'cancellation_confirm_message': 'Abonelik iptal talebinizi yöneticiye göndermek istiyor musunuz? Yönetici karar verene kadar mevcut abonelik durumunuz değişmez.',
+    'cancellation_submit': 'İptal talebini gönder',
+    'cancellation_pending': 'Abonelik iptal talebiniz inceleniyor. Yönetici karar verene kadar mevcut abonelik durumunuz değişmez.',
+    'cancellation_approved': 'İptal talebiniz onaylandı ve aboneliğiniz durduruldu.',
+    'cancellation_rejected': 'İptal talebiniz reddedildi. Aboneliğiniz aktif kalmaya devam ediyor.',
+    'cancellation_sent': 'Abonelik iptal talebiniz yöneticiye gönderildi.',
+    'cancellation_already_pending': 'Zaten incelemede olan bir iptal talebiniz var.',
+    'cancellation_failed': 'İptal talebi gönderilemedi. Lütfen tekrar deneyin.',
+    'subscription_cancelled': 'Abonelik iptal edildi',
   },
 };
 
@@ -809,6 +907,44 @@ class LanguageSelector extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
+// SESSION ACTIONS
+// -----------------------------------------------------------------------------
+
+Future<void> confirmAndLogout(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: panelColor,
+      title: Text(tr(context, 'confirm_logout_title')),
+      content: Text(tr(context, 'confirm_logout_message')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(tr(context, 'cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(tr(context, 'confirm')),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed != true) return;
+
+  await FirebaseAuth.instance.signOut();
+  if (!context.mounted) return;
+
+  // Deliberately keep remembered credentials in encrypted storage so the
+  // next manual login can be filled in. Signing out still ends the Firebase
+  // session; closing the app from the overflow menu does not.
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+    (route) => false,
+  );
+}
+
+// -----------------------------------------------------------------------------
 // APPLICATION
 // -----------------------------------------------------------------------------
 
@@ -844,8 +980,78 @@ class ShamturScanApp extends StatelessWidget {
               centerTitle: true,
             ),
           ),
-          home: const WelcomeScreen(),
+          home: const AppEntryScreen(),
         );
+      },
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// APP ENTRY: RESTORE THE EXISTING FIREBASE SESSION AFTER APP RESTART
+// -----------------------------------------------------------------------------
+
+class AppEntryScreen extends StatefulWidget {
+  const AppEntryScreen({super.key});
+
+  @override
+  State<AppEntryScreen> createState() => _AppEntryScreenState();
+}
+
+class _AppEntryScreenState extends State<AppEntryScreen> {
+  late Future<Widget> _destination;
+
+  @override
+  void initState() {
+    super.initState();
+    _destination = _resolveDestination();
+  }
+
+  Future<Widget> _resolveDestination() async {
+    if (!firebaseInitialized) return const WelcomeScreen();
+
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return const WelcomeScreen();
+
+    try {
+      await user.reload();
+      user = FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      // Keep the locally persisted Firebase session if the device is offline.
+      user = FirebaseAuth.instance.currentUser;
+    }
+
+    if (user == null) return const WelcomeScreen();
+    if (!user.emailVerified) return const WelcomeScreen();
+
+    try {
+      await user.getIdToken(true);
+      final subscription = await ShamturApi.getSubscription(user);
+      if (isSubscriptionActive(subscription)) {
+        return const HomeScreen();
+      }
+      return SubscriptionScreen(
+        user: user,
+        initialSubscription: subscription,
+      );
+    } catch (_) {
+      // Keep the signed-in user in the app. SubscriptionScreen provides a
+      // retry action to refresh status when connectivity is restored.
+      return SubscriptionScreen(user: user);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Widget>(
+      future: _destination,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return snapshot.data ?? const WelcomeScreen();
       },
     );
   }
@@ -1011,6 +1217,51 @@ class _AccessPageState extends State<AccessPage> {
 
   bool _hidePassword = true;
   bool _isLoading = false;
+  bool _rememberLogin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberedLogin();
+  }
+
+  Future<void> _loadRememberedLogin() async {
+    if (widget.mode == 'signup') return;
+    try {
+      final remembered = await secureLoginStorage.read(key: rememberLoginFlagKey);
+      if (remembered != 'true') return;
+      final email = await secureLoginStorage.read(key: rememberedEmailKey);
+      final password = await secureLoginStorage.read(key: rememberedPasswordKey);
+      if (!mounted) return;
+      setState(() {
+        _emailController.text = email ?? '';
+        _passwordController.text = password ?? '';
+        _rememberLogin = email != null && password != null;
+      });
+    } catch (error) {
+      debugPrint('Could not load remembered login: $error');
+    }
+  }
+
+  Future<void> _clearRememberedLogin() async {
+    await secureLoginStorage.delete(key: rememberLoginFlagKey);
+    await secureLoginStorage.delete(key: rememberedEmailKey);
+    await secureLoginStorage.delete(key: rememberedPasswordKey);
+  }
+
+  Future<void> _saveRememberedLogin(String email, String password) async {
+    try {
+      if (_rememberLogin) {
+        await secureLoginStorage.write(key: rememberedEmailKey, value: email);
+        await secureLoginStorage.write(key: rememberedPasswordKey, value: password);
+        await secureLoginStorage.write(key: rememberLoginFlagKey, value: 'true');
+      } else {
+        await _clearRememberedLogin();
+      }
+    } catch (error) {
+      debugPrint('Could not save remembered login: $error');
+    }
+  }
 
   String get _titleKey {
     if (widget.mode == 'login') return 'login';
@@ -1146,6 +1397,7 @@ class _AccessPageState extends State<AccessPage> {
         }
 
         await user.getIdToken(true);
+        await _saveRememberedLogin(email, password);
         await _openAfterLogin(user);
       }
     } on FirebaseAuthException catch (error) {
@@ -1187,6 +1439,8 @@ class _AccessPageState extends State<AccessPage> {
 
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      await _clearRememberedLogin();
+      if (mounted) setState(() => _rememberLogin = false);
       _showMessage(tr(context, 'reset_sent'));
     } on FirebaseAuthException catch (error) {
       _showMessage(
@@ -1282,7 +1536,35 @@ class _AccessPageState extends State<AccessPage> {
                     return null;
                   },
                 ),
-                if (!isSignup)
+                if (!isSignup) ...[
+                  CheckboxListTile(
+                    value: _rememberLogin,
+                    onChanged: _isLoading
+                        ? null
+                        : (value) async {
+                            final shouldRemember = value ?? false;
+                            setState(() => _rememberLogin = shouldRemember);
+                            if (!shouldRemember) {
+                              try {
+                                await _clearRememberedLogin();
+                              } catch (error) {
+                                debugPrint('Could not clear remembered login: $error');
+                              }
+                            }
+                          },
+                    activeColor: cyanColor,
+                    checkColor: bgColor,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      tr(context, 'remember_login'),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    subtitle: Text(
+                      tr(context, 'remember_login_note'),
+                      style: const TextStyle(color: mutedColor, fontSize: 11),
+                    ),
+                  ),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
@@ -1290,6 +1572,7 @@ class _AccessPageState extends State<AccessPage> {
                       child: Text(tr(context, 'forgot_password')),
                     ),
                   ),
+                ],
                 const SizedBox(height: 18),
                 SizedBox(
                   height: 52,
@@ -1362,6 +1645,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   bool _loadingPrices = false;
   bool _pricesFailed = false;
   bool _activating = false;
+  bool _loadingCancellationRequest = false;
+  bool _submittingCancellationRequest = false;
+  Map<String, dynamic>? _cancellationRequest;
 
   @override
   void initState() {
@@ -1370,6 +1656,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshSubscription(showMessage: false);
       _refreshPrices();
+      _refreshCancellationRequest();
     });
   }
 
@@ -1471,6 +1758,82 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     return '$formatted ₺';
   }
 
+  Future<void> _refreshCancellationRequest() async {
+    if (_loadingCancellationRequest) return;
+    setState(() => _loadingCancellationRequest = true);
+    try {
+      final request = await ShamturApi.getMyCancellationRequest(widget.user);
+      if (mounted) setState(() => _cancellationRequest = request);
+    } on ShamturApiException catch (error) {
+      if (mounted) _message(error.message, error: true);
+    } finally {
+      if (mounted) setState(() => _loadingCancellationRequest = false);
+    }
+  }
+
+  bool get _canRequestCancellation {
+    final status = _subscription?['status']?.toString();
+    if (status != 'active' && status != 'paused') return false;
+    final isLifetime = _subscription?['is_lifetime'] == true ||
+        _subscription?['is_lifetime'] == 1 ||
+        _subscription?['is_lifetime'] == '1';
+    if (isLifetime) return true;
+    final expiresAt = _subscription?['expires_at'];
+    return expiresAt is num &&
+        expiresAt.toInt() > DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  }
+
+  Future<void> _submitCancellationRequest() async {
+    if (!_canRequestCancellation) return;
+    if (_cancellationRequest?['status']?.toString() == 'pending') return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: panelColor,
+        title: Text(tr(context, 'cancellation_confirm_title')),
+        content: Text(tr(context, 'cancellation_confirm_message')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr(context, 'cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(tr(context, 'cancellation_submit')),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _submittingCancellationRequest = true);
+    try {
+      final result = await ShamturApi.submitCancellationRequest(widget.user);
+      final rawRequest = result['request'];
+      if (rawRequest is Map) {
+        _cancellationRequest = Map<String, dynamic>.from(rawRequest);
+      } else {
+        await _refreshCancellationRequest();
+      }
+      if (mounted) {
+        setState(() {});
+        _message(
+          result['already_pending'] == true
+              ? tr(context, 'cancellation_already_pending')
+              : tr(context, 'cancellation_sent'),
+        );
+      }
+    } on ShamturApiException catch (error) {
+      if (mounted) _message(error.message, error: true);
+    } catch (error) {
+      if (mounted) _message('${tr(context, 'cancellation_failed')} $error', error: true);
+    } finally {
+      if (mounted) setState(() => _submittingCancellationRequest = false);
+    }
+  }
+
   Future<void> _activate() async {
     final code = _codeController.text.trim();
     if (code.isEmpty) {
@@ -1517,13 +1880,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _logout() async {
-    await FirebaseAuth.instance.signOut();
-    if (!mounted) return;
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-      (route) => false,
-    );
+    await confirmAndLogout(context);
   }
 
   String _statusText() {
@@ -1535,6 +1892,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         return tr(context, 'subscription_paused');
       case 'expired':
         return tr(context, 'subscription_expired');
+      case 'revoked':
+        return tr(context, 'subscription_cancelled');
       default:
         return tr(context, 'subscription_not_active');
     }
@@ -1638,6 +1997,74 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ],
               ),
             ),
+            if (_canRequestCancellation) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: panelColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.orangeAccent.withOpacity(0.45)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      tr(context, 'cancellation_management'),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+                    if (_loadingCancellationRequest)
+                      const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                    else if (_cancellationRequest?['status']?.toString() == 'pending')
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.hourglass_top, color: Colors.orangeAccent),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(tr(context, 'cancellation_pending'))),
+                        ],
+                      )
+                    else ...[
+                      if (_cancellationRequest?['status']?.toString() == 'rejected') ...[
+                        Text(
+                          tr(context, 'cancellation_rejected'),
+                          style: const TextStyle(color: Colors.orangeAccent),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      OutlinedButton.icon(
+                        onPressed: _submittingCancellationRequest
+                            ? null
+                            : _submitCancellationRequest,
+                        icon: _submittingCancellationRequest
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.cancel_outlined),
+                        label: Text(tr(context, 'request_cancellation')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.orangeAccent,
+                          side: const BorderSide(color: Colors.orangeAccent),
+                        ),
+                      ),
+                    ],
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        onPressed: _loadingCancellationRequest
+                            ? null
+                            : _refreshCancellationRequest,
+                        icon: const Icon(Icons.refresh, size: 17),
+                        label: Text(tr(context, 'refresh_subscription')),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 22),
             Text(
               tr(context, 'subscription_required'),
@@ -1969,6 +2396,32 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
     _showMessage(tr(context, 'iban_copied'));
   }
 
+  Future<void> _copyAccountHolder() async {
+    final accountHolder = (_bank['account_holder'] ?? '').toString().trim();
+    if (accountHolder.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: accountHolder));
+    _showMessage(tr(context, 'account_holder_copied'));
+  }
+
+  Future<void> _openAdminWhatsApp() async {
+    final adminNumber = (_bank['whatsapp_number'] ?? '')
+        .toString()
+        .replaceAll(RegExp(r'[^0-9]'), '');
+    if (adminNumber.isEmpty) {
+      _showMessage(tr(context, 'whatsapp_launch_failed'), error: true);
+      return;
+    }
+    final uri = Uri.https('wa.me', '/$adminNumber');
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        _showMessage(tr(context, 'whatsapp_launch_failed'), error: true);
+      }
+    } catch (_) {
+      if (mounted) _showMessage(tr(context, 'whatsapp_launch_failed'), error: true);
+    }
+  }
+
   Future<void> _createRequest() async {
     final plan = _selectedPlan;
     if (plan == null) {
@@ -2135,7 +2588,23 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                               const SizedBox(height: 16),
                               _detailRow(tr(context, 'bank_name'), (_bank['bank_name'] ?? '').toString()),
                               const Divider(color: Colors.white12, height: 22),
-                              _detailRow(tr(context, 'account_holder'), (_bank['account_holder'] ?? '').toString()),
+                              Text(tr(context, 'account_holder'), style: const TextStyle(color: mutedColor, fontSize: 12)),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: SelectableText(
+                                      (_bank['account_holder'] ?? '').toString(),
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: tr(context, 'copy_account_holder'),
+                                    onPressed: _copyAccountHolder,
+                                    icon: const Icon(Icons.copy, color: cyanColor),
+                                  ),
+                                ],
+                              ),
                               const Divider(color: Colors.white12, height: 22),
                               Text(tr(context, 'iban'), style: const TextStyle(color: mutedColor, fontSize: 12)),
                               const SizedBox(height: 7),
@@ -2152,6 +2621,26 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                     tooltip: tr(context, 'copy_iban'),
                                     onPressed: _copyIban,
                                     icon: const Icon(Icons.copy, color: cyanColor),
+                                  ),
+                                ],
+                              ),
+                              const Divider(color: Colors.white12, height: 22),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      tr(context, 'admin_whatsapp'),
+                                      style: const TextStyle(color: mutedColor, fontSize: 12),
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _openAdminWhatsApp,
+                                    icon: const Icon(Icons.chat, size: 18),
+                                    label: Text(tr(context, 'whatsapp_contact')),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF35C878),
+                                      side: const BorderSide(color: Color(0xFF35C878)),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -2406,6 +2895,40 @@ class HomeScreen extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.settings_outlined),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            tooltip: tr(context, 'more_options'),
+            onSelected: (value) async {
+              if (value == 'exit_app') {
+                // Close the app but preserve the Firebase session.
+                SystemNavigator.pop();
+              } else if (value == 'logout') {
+                await confirmAndLogout(context);
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                value: 'exit_app',
+                child: Row(
+                  children: [
+                    const Icon(Icons.exit_to_app, size: 20),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text(tr(context, 'exit_app'))),
+                  ],
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    const Icon(Icons.logout, color: Colors.orangeAccent, size: 20),
+                    const SizedBox(width: 10),
+                    Text(tr(context, 'logout')),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -2695,21 +3218,6 @@ class SettingsScreen extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) => SubscriptionScreen(user: user),
                       ),
-                    );
-                  },
-                ),
-                const Divider(color: Colors.white12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.logout, color: Colors.orangeAccent),
-                  title: Text(tr(context, 'logout')),
-                  onTap: () async {
-                    await FirebaseAuth.instance.signOut();
-                    if (!context.mounted) return;
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-                      (route) => false,
                     );
                   },
                 ),
