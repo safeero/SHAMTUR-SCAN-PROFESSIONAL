@@ -53,14 +53,36 @@ jobs:
             exit 1
           fi
 
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0"
+          # sdkmanager may close stdin immediately after accepting all licenses.
+          # With GitHub Actions' pipefail setting, the `yes` process then gets
+          # SIGPIPE (141), even when sdkmanager succeeded. Capture sdkmanager's
+          # own exit code instead of treating `yes`'s broken pipe as a failure.
+          set +e
+          yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+          license_status="${PIPESTATUS[1]}"
+          set -e
+          if [[ "$license_status" -ne 0 ]]; then
+            echo "ERROR: sdkmanager --licenses failed with exit code $license_status."
+            exit "$license_status"
+          fi
+          echo "Android SDK licenses accepted."
+
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37.0" "build-tools;37.0.0"
 
           if [[ ! -d "$SDK_ROOT/platforms/android-37.0" ]]; then
             echo "ERROR: Android SDK Platform 37.0 was not installed."
             exit 1
           fi
+
+          # Android 17 API 37.0 is installed by sdkmanager in android-37.0.
+          # Some AGP versions look up the API 37 directory as android-37.
+          # Provide the compatibility alias without copying SDK contents.
+          if [[ ! -e "$SDK_ROOT/platforms/android-37" ]]; then
+            ln -s android-37.0 "$SDK_ROOT/platforms/android-37"
+          fi
+
           echo "Android SDK Platform 37.0 is installed."
+          ls -ld "$SDK_ROOT/platforms/android-37.0" "$SDK_ROOT/platforms/android-37"
 
       - name: Set app compileSdk to 37
         shell: bash
