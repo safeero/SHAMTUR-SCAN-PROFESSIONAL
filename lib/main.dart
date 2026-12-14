@@ -3048,160 +3048,6 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
     );
   }
 
-  Widget _diagnosticOverview(bool isConnected) {
-    final ecuReady = _engine.ecuResponding;
-    final issueCount = _troubleCodes.length;
-    final statusColor = ecuReady
-        ? Colors.greenAccent
-        : isConnected
-            ? Colors.orangeAccent
-            : mutedColor;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            panelColor,
-            Color.alphaBlend(cyanColor.withOpacity(0.10), bgColor),
-            Color.alphaBlend(purpleColor.withOpacity(0.08), panelColor),
-          ],
-        ),
-        border: Border.all(color: cyanColor.withOpacity(0.42)),
-        boxShadow: [
-          BoxShadow(
-            color: cyanColor.withOpacity(0.10),
-            blurRadius: 22,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.radar, color: cyanColor, size: 26),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  diagnosticText(context, 'dtc').toUpperCase(),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: statusColor.withOpacity(0.55)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.circle, size: 7, color: statusColor),
-                    const SizedBox(width: 6),
-                    Text(
-                      ecuReady
-                          ? diagnosticText(context, 'ecu_ready')
-                          : isConnected
-                              ? diagnosticText(context, 'ecu_not_ready')
-                              : diagnosticText(context, 'device_not_connected'),
-                      style: TextStyle(
-                        color: statusColor,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                issueCount.toString().padLeft(2, '0'),
-                style: TextStyle(
-                  color: issueCount > 0 ? Colors.orangeAccent : cyanColor,
-                  fontSize: 46,
-                  height: 1,
-                  fontWeight: FontWeight.w900,
-                  shadows: [
-                    Shadow(
-                      color: (issueCount > 0 ? Colors.orangeAccent : cyanColor)
-                          .withOpacity(0.45),
-                      blurRadius: 18,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: Text(
-                    diagnosticText(context, 'stored_codes'),
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.88),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              Icon(
-                issueCount > 0 ? Icons.warning_amber_rounded : Icons.verified_outlined,
-                color: issueCount > 0 ? Colors.orangeAccent : cyanColor,
-                size: 30,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (_readingCodes)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                minHeight: 5,
-                backgroundColor: Colors.white12,
-                valueColor: AlwaysStoppedAnimation<Color>(cyanColor),
-              ),
-            )
-          else
-            Container(
-              height: 2,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                gradient: LinearGradient(
-                  colors: [
-                    cyanColor.withOpacity(0.12),
-                    cyanColor.withOpacity(0.75),
-                    purpleColor.withOpacity(0.55),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 9),
-          Text(
-            ecuReady
-                ? diagnosticText(context, 'ecu_ready')
-                : diagnosticText(context, 'connect_first'),
-            style: TextStyle(color: mutedColor, fontSize: 11, height: 1.4),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _detailRow(String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4206,6 +4052,162 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
     );
   }
 
+
+  String _dtcUiText(String ar, String en, String trText) {
+    switch (Localizations.localeOf(context).languageCode) {
+      case 'ar':
+        return ar;
+      case 'tr':
+        return trText;
+      default:
+        return en;
+    }
+  }
+
+  Widget _diagnosticOverview(bool isConnected) {
+    final storedCount = _troubleCodes.where((code) => !code.pending).length;
+    final pendingCount = _troubleCodes.where((code) => code.pending).length;
+    final ecuReady = _engine.ecuResponding;
+    final statusColor = ecuReady
+        ? Colors.greenAccent
+        : isConnected
+            ? Colors.orangeAccent
+            : mutedColor;
+    final statusText = ecuReady
+        ? _dtcUiText('وحدة السيارة تستجيب', 'Vehicle ECU responding', 'Araç ECU yanıt veriyor')
+        : isConnected
+            ? _dtcUiText('المحول متصل، بانتظار استجابة السيارة', 'Adapter connected; waiting for vehicle ECU', 'Adaptör bağlı; araç ECU yanıtı bekleniyor')
+            : _dtcUiText('غير متصل بجهاز الفحص', 'Diagnostic adapter not connected', 'Teşhis adaptörü bağlı değil');
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            panelColor,
+            Color.lerp(panelColor, purpleColor, 0.20)!,
+            Color.lerp(bgColor, cyanColor, 0.08)!,
+          ],
+        ),
+        border: Border.all(color: cyanColor.withOpacity(0.48), width: 1.2),
+        boxShadow: [
+          BoxShadow(color: cyanColor.withOpacity(0.12), blurRadius: 22, spreadRadius: 1),
+          BoxShadow(color: purpleColor.withOpacity(0.10), blurRadius: 28, offset: const Offset(0, 8)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: cyanColor.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: cyanColor.withOpacity(0.55)),
+                ),
+                child: Icon(Icons.monitor_heart_outlined, color: cyanColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_dtcUiText('تقرير التشخيص', 'DIAGNOSTIC OVERVIEW', 'TEŞHİS ÖZETİ'),
+                        style: TextStyle(color: cyanColor, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                    const SizedBox(height: 4),
+                    Text(_dtcUiText('نتائج قراءة وحدة السيارة', 'Live ECU scan results', 'Canlı ECU tarama sonuçları'),
+                        style: TextStyle(color: mutedColor, fontSize: 11)),
+                  ],
+                ),
+              ),
+              Icon(Icons.auto_awesome, color: purpleColor, size: 22),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(child: _overviewMetric(
+                value: _troubleCodes.length.toString(),
+                label: _dtcUiText('إجمالي الأكواد', 'TOTAL CODES', 'TOPLAM KOD'),
+                color: cyanColor, icon: Icons.list_alt)),
+              const SizedBox(width: 9),
+              Expanded(child: _overviewMetric(
+                value: storedCount.toString(),
+                label: _dtcUiText('مخزنة', 'STORED', 'KAYITLI'),
+                color: Colors.redAccent, icon: Icons.error_outline)),
+              const SizedBox(width: 9),
+              Expanded(child: _overviewMetric(
+                value: pendingCount.toString(),
+                label: _dtcUiText('معلّقة', 'PENDING', 'BEKLEYEN'),
+                color: Colors.orangeAccent, icon: Icons.pending_actions)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: statusColor.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: statusColor.withOpacity(0.45)),
+            ),
+            child: Row(
+              children: [
+                Icon(ecuReady ? Icons.check_circle : Icons.info_outline, color: statusColor, size: 18),
+                const SizedBox(width: 9),
+                Expanded(child: Text(statusText, style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.w600))),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _troubleCodes.isEmpty
+                ? _dtcUiText(
+                    'لا توجد نتائج معروضة. اتصل بالسيارة ثم اضغط «قراءة رموز الأعطال».',
+                    'No scan results yet. Connect to the vehicle, then tap “Read trouble codes”.',
+                    'Henüz tarama sonucu yok. Araca bağlanıp “Arıza kodlarını oku” seçeneğine dokunun.')
+                : _dtcUiText(
+                    'تم عرض الأكواد التي أعادتها وحدة السيارة فقط.',
+                    'Only codes returned by the vehicle ECU are shown.',
+                    'Yalnızca araç ECU tarafından döndürülen kodlar gösterilir.'),
+            style: TextStyle(color: mutedColor, fontSize: 11, height: 1.45),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _overviewMetric({
+    required String value,
+    required String label,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: color.withOpacity(0.35)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 17),
+          const SizedBox(height: 6),
+          Text(value, style: TextStyle(color: color, fontSize: 23, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          Text(label, textAlign: TextAlign.center,
+              style: TextStyle(color: mutedColor, fontSize: 9, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isConnected = _engine.isConnected;
@@ -4226,8 +4228,7 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             _diagnosticOverview(isConnected),
-            const SizedBox(height: 18),
-            _sectionHeader(Icons.bluetooth_searching, diagnosticText(context, 'obd_connection')),
+            const SizedBox(height: 16),            _sectionHeader(Icons.bluetooth_searching, diagnosticText(context, 'obd_connection')),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(15),
