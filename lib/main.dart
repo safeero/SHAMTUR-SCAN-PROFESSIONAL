@@ -3048,6 +3048,160 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
     );
   }
 
+  Widget _diagnosticOverview(bool isConnected) {
+    final ecuReady = _engine.ecuResponding;
+    final issueCount = _troubleCodes.length;
+    final statusColor = ecuReady
+        ? Colors.greenAccent
+        : isConnected
+            ? Colors.orangeAccent
+            : mutedColor;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            panelColor,
+            Color.alphaBlend(cyanColor.withOpacity(0.10), bgColor),
+            Color.alphaBlend(purpleColor.withOpacity(0.08), panelColor),
+          ],
+        ),
+        border: Border.all(color: cyanColor.withOpacity(0.42)),
+        boxShadow: [
+          BoxShadow(
+            color: cyanColor.withOpacity(0.10),
+            blurRadius: 22,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.radar, color: cyanColor, size: 26),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  diagnosticText(context, 'dtc').toUpperCase(),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: statusColor.withOpacity(0.55)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, size: 7, color: statusColor),
+                    const SizedBox(width: 6),
+                    Text(
+                      ecuReady
+                          ? diagnosticText(context, 'ecu_ready')
+                          : isConnected
+                              ? diagnosticText(context, 'ecu_not_ready')
+                              : diagnosticText(context, 'device_not_connected'),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                issueCount.toString().padLeft(2, '0'),
+                style: TextStyle(
+                  color: issueCount > 0 ? Colors.orangeAccent : cyanColor,
+                  fontSize: 46,
+                  height: 1,
+                  fontWeight: FontWeight.w900,
+                  shadows: [
+                    Shadow(
+                      color: (issueCount > 0 ? Colors.orangeAccent : cyanColor)
+                          .withOpacity(0.45),
+                      blurRadius: 18,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text(
+                    diagnosticText(context, 'stored_codes'),
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.88),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              Icon(
+                issueCount > 0 ? Icons.warning_amber_rounded : Icons.verified_outlined,
+                color: issueCount > 0 ? Colors.orangeAccent : cyanColor,
+                size: 30,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_readingCodes)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                minHeight: 5,
+                backgroundColor: Colors.white12,
+                valueColor: AlwaysStoppedAnimation<Color>(cyanColor),
+              ),
+            )
+          else
+            Container(
+              height: 2,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                gradient: LinearGradient(
+                  colors: [
+                    cyanColor.withOpacity(0.12),
+                    cyanColor.withOpacity(0.75),
+                    purpleColor.withOpacity(0.55),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 9),
+          Text(
+            ecuReady
+                ? diagnosticText(context, 'ecu_ready')
+                : diagnosticText(context, 'connect_first'),
+            style: TextStyle(color: mutedColor, fontSize: 11, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _detailRow(String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4071,17 +4225,8 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.asset(
-                'assets/images/dtc_diagnostics.jpg',
-                height: 150,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
-            const SizedBox(height: 16),
+            _diagnosticOverview(isConnected),
+            const SizedBox(height: 18),
             _sectionHeader(Icons.bluetooth_searching, diagnosticText(context, 'obd_connection')),
             const SizedBox(height: 12),
             Container(
