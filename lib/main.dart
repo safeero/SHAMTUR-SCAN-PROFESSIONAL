@@ -28,43 +28,11 @@ const String rememberLoginFlagKey = 'shamtur_remember_login';
 const String shamturApiBaseUrl =
     'https://shamtur-scan-api.bakri-allababidi.workers.dev';
 
-// Appearance palette: Hologram is the default; Night Black and Professional Blue
-// are user-selectable and persisted locally.
-final ValueNotifier<String> appAppearance =
-    ValueNotifier<String>('hologram');
-
-Color get bgColor => switch (appAppearance.value) {
-  'night' => const Color(0xFF050505),
-  'blue' => const Color(0xFF07182D),
-  _ => const Color(0xFF080D1B),
-};
-Color get panelColor => switch (appAppearance.value) {
-  'night' => const Color(0xFF141414),
-  'blue' => const Color(0xFF102A49),
-  _ => const Color(0xFF111D32),
-};
-Color get cyanColor => switch (appAppearance.value) {
-  'night' => const Color(0xFF55CFFF),
-  'blue' => const Color(0xFF55B8FF),
-  _ => const Color(0xFF35DFFF),
-};
-Color get purpleColor => switch (appAppearance.value) {
-  'night' => const Color(0xFF8A79D8),
-  'blue' => const Color(0xFF648DDB),
-  _ => const Color(0xFF7566D9),
-};
-Color get mutedColor => switch (appAppearance.value) {
-  'night' => const Color(0xFFB0B0B0),
-  'blue' => const Color(0xFFABC1D8),
-  _ => const Color(0xFF9BAAC2),
-};
-
-Future<void> changeAppearance(String appearance) async {
-  if (!['hologram', 'night', 'blue'].contains(appearance)) return;
-  appAppearance.value = appearance;
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString('app_appearance', appearance);
-}
+const Color bgColor = Color(0xFF080D1B);
+const Color panelColor = Color(0xFF111D32);
+const Color cyanColor = Color(0xFF35DFFF);
+const Color purpleColor = Color(0xFF7566D9);
+const Color mutedColor = Color(0xFF9BAAC2);
 
 final ValueNotifier<String> connectionType =
     ValueNotifier<String>('Bluetooth');
@@ -95,10 +63,6 @@ Future<void> main() async {
     final savedLanguage = prefs.getString('app_language') ?? 'ar';
     if (['ar', 'en', 'tr'].contains(savedLanguage)) {
       appLocale.value = Locale(savedLanguage);
-    }
-    final savedAppearance = prefs.getString('app_appearance') ?? 'hologram';
-    if (['hologram', 'night', 'blue'].contains(savedAppearance)) {
-      appAppearance.value = savedAppearance;
     }
   } catch (error) {
     debugPrint('Language preference loading failed: $error');
@@ -341,10 +305,6 @@ const Map<String, Map<String, String>> translations = {
     'trial_once': 'يمكنك استخدام التطبيق بعد تأكيد بريدك الإلكتروني وتفعيل الاشتراك',
     'language': 'اللغة',
     'settings': 'الإعدادات',
-    'appearance': 'مظهر التطبيق',
-    'appearance_hologram': 'هولوغرام',
-    'appearance_night': 'أسود ليلي',
-    'appearance_blue': 'أزرق احترافي',
     'connection_settings': 'إعدادات الاتصال',
     'select_connection': 'اختر طريقة الاتصال',
     'connection_desc': 'اختر طريقة اتصال واجهة التشخيص بالتطبيق.',
@@ -535,10 +495,6 @@ const Map<String, Map<String, String>> translations = {
     'trial_once': 'Verify your email and activate a subscription to use the app',
     'language': 'Language',
     'settings': 'Settings',
-    'appearance': 'App appearance',
-    'appearance_hologram': 'Hologram',
-    'appearance_night': 'Night Black',
-    'appearance_blue': 'Professional Blue',
     'connection_settings': 'Connection Settings',
     'select_connection': 'Select connection method',
     'connection_desc': 'Choose how your diagnostic interface will connect to the application.',
@@ -729,10 +685,6 @@ const Map<String, Map<String, String>> translations = {
     'trial_once': 'Uygulamayı kullanmak için e-postanızı doğrulayın ve aboneliğinizi etkinleştirin',
     'language': 'Dil',
     'settings': 'Ayarlar',
-    'appearance': 'Uygulama görünümü',
-    'appearance_hologram': 'Hologram',
-    'appearance_night': 'Gece siyahı',
-    'appearance_blue': 'Profesyonel mavi',
     'connection_settings': 'Bağlantı Ayarları',
     'select_connection': 'Bağlantı yöntemini seçin',
     'connection_desc': 'Teşhis arayüzünün uygulamaya nasıl bağlanacağını seçin.',
@@ -1085,12 +1037,12 @@ class LanguageSelector extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.language, color: cyanColor),
+          const Icon(Icons.language, color: cyanColor),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               tr(context, 'language'),
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
           DropdownButton<String>(
@@ -1183,13 +1135,10 @@ class ShamturScanApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: appAppearance,
-      builder: (context, appearance, _) {
-        return ValueListenableBuilder<Locale>(
-          valueListenable: appLocale,
-          builder: (context, locale, _) {
-            return MaterialApp(
+    return ValueListenableBuilder<Locale>(
+      valueListenable: appLocale,
+      builder: (context, locale, _) {
+        return MaterialApp(
           title: 'SHAMTUR SCAN PROFESSIONAL',
           debugShowCheckedModeBanner: false,
           locale: locale,
@@ -1207,15 +1156,13 @@ class ShamturScanApp extends StatelessWidget {
               brightness: Brightness.dark,
             ),
             useMaterial3: true,
-            appBarTheme: AppBarTheme(
+            appBarTheme: const AppBarTheme(
               backgroundColor: bgColor,
               foregroundColor: Colors.white,
               centerTitle: true,
             ),
           ),
           home: const AppEntryScreen(),
-        );
-          },
         );
       },
     );
@@ -1316,9 +1263,9 @@ class WelcomeScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.car_repair, color: cyanColor, size: 76),
+                const Icon(Icons.car_repair, color: cyanColor, size: 76),
                 const SizedBox(height: 18),
-                Text(
+                const Text(
                   'SHAMTUR SCAN',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -1328,7 +1275,7 @@ class WelcomeScreen extends StatelessWidget {
                     letterSpacing: 2,
                   ),
                 ),
-                Text(
+                const Text(
                   'PROFESSIONAL',
                   style: TextStyle(
                     color: purpleColor,
@@ -1341,7 +1288,7 @@ class WelcomeScreen extends StatelessWidget {
                 Text(
                   tr(context, 'welcome_desc'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: mutedColor),
+                  style: const TextStyle(color: mutedColor),
                 ),
                 const SizedBox(height: 20),
                 const LanguageSelector(),
@@ -1392,7 +1339,7 @@ class WelcomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   tr(context, 'trial_once'),
-                  style: TextStyle(color: mutedColor, fontSize: 11),
+                  style: const TextStyle(color: mutedColor, fontSize: 11),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -1698,12 +1645,12 @@ class _AccessPageState extends State<AccessPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.lock_outline, color: cyanColor, size: 58),
+                const Icon(Icons.lock_outline, color: cyanColor, size: 58),
                 const SizedBox(height: 20),
                 Text(
                   tr(context, _titleKey),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     color: cyanColor,
@@ -1719,7 +1666,7 @@ class _AccessPageState extends State<AccessPage> {
                   autocorrect: false,
                   decoration: InputDecoration(
                     hintText: tr(context, 'email_hint'),
-                    prefixIcon: Icon(Icons.email_outlined),
+                    prefixIcon: const Icon(Icons.email_outlined),
                     filled: true,
                     fillColor: panelColor,
                     border: OutlineInputBorder(
@@ -1793,11 +1740,11 @@ class _AccessPageState extends State<AccessPage> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       tr(context, 'remember_login'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     subtitle: Text(
                       tr(context, 'remember_login_note'),
-                      style: TextStyle(color: mutedColor, fontSize: 11),
+                      style: const TextStyle(color: mutedColor, fontSize: 11),
                     ),
                   ),
                   Align(
@@ -1828,7 +1775,7 @@ class _AccessPageState extends State<AccessPage> {
                                       ? 'login'
                                       : 'verify_account',
                             ),
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -1839,7 +1786,7 @@ class _AccessPageState extends State<AccessPage> {
                 Text(
                   tr(context, isSignup ? 'signup_note' : 'login_note'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: mutedColor,
                     height: 1.6,
                     fontSize: 12,
@@ -2155,7 +2102,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           IconButton(
             tooltip: tr(context, 'logout'),
             onPressed: _logout,
-            icon: Icon(Icons.logout),
+            icon: const Icon(Icons.logout),
           ),
         ],
       ),
@@ -2176,7 +2123,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   Text(
                     widget.user.email ?? '',
                     textDirection: TextDirection.ltr,
-                    style: TextStyle(color: mutedColor, fontSize: 12),
+                    style: const TextStyle(color: mutedColor, fontSize: 12),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -2226,7 +2173,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   const SizedBox(height: 14),
                   OutlinedButton.icon(
                     onPressed: _loadingStatus ? null : _refreshSubscription,
-                    icon: Icon(Icons.refresh),
+                    icon: const Icon(Icons.refresh),
                     label: Text(tr(context, 'refresh_subscription')),
                   ),
                 ],
@@ -2292,7 +2239,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         onPressed: _loadingCancellationRequest
                             ? null
                             : _refreshCancellationRequest,
-                        icon: Icon(Icons.refresh, size: 17),
+                        icon: const Icon(Icons.refresh, size: 17),
                         label: Text(tr(context, 'refresh_subscription')),
                       ),
                     ),
@@ -2304,7 +2251,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             Text(
               tr(context, 'subscription_required'),
               textAlign: TextAlign.center,
-              style: TextStyle(color: mutedColor, height: 1.5),
+              style: const TextStyle(color: mutedColor, height: 1.5),
             ),
             const SizedBox(height: 18),
             Container(
@@ -2322,13 +2269,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       Expanded(
                         child: Text(
                           tr(context, 'prices_title'),
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                       IconButton(
                         tooltip: tr(context, 'refresh_prices'),
                         onPressed: _loadingPrices ? null : _refreshPrices,
-                        icon: Icon(Icons.refresh, color: cyanColor),
+                        icon: const Icon(Icons.refresh, color: cyanColor),
                       ),
                     ],
                   ),
@@ -2342,12 +2289,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   else if (_pricesFailed && _prices.isEmpty)
                     Text(
                       tr(context, 'prices_unavailable'),
-                      style: TextStyle(color: Colors.orangeAccent),
+                      style: const TextStyle(color: Colors.orangeAccent),
                     )
                   else if (_prices.isEmpty)
                     Text(
                       tr(context, 'prices_unavailable'),
-                      style: TextStyle(color: mutedColor),
+                      style: const TextStyle(color: mutedColor),
                     )
                   else
                     ..._prices.map((price) {
@@ -2364,7 +2311,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             const SizedBox(width: 12),
                             Text(
                               _formatTryPrice(price['price_kurus']),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: cyanColor,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -2376,7 +2323,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   const Divider(color: Colors.white12, height: 22),
                   Text(
                     tr(context, 'pricing_note'),
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: mutedColor,
                       fontSize: 11,
                       height: 1.5,
@@ -2397,7 +2344,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     ),
                   );
                 },
-                icon: Icon(Icons.account_balance),
+                icon: const Icon(Icons.account_balance),
                 label: Text(tr(context, 'open_payment_screen')),
               ),
             ),
@@ -2466,7 +2413,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(color: mutedColor, fontSize: 13),
+            style: const TextStyle(color: mutedColor, fontSize: 13),
           ),
         ),
         Flexible(
@@ -2788,7 +2735,7 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                           const SizedBox(height: 14),
                           FilledButton.icon(
                             onPressed: _loadPage,
-                            icon: Icon(Icons.refresh),
+                            icon: const Icon(Icons.refresh),
                             label: Text(tr(context, 'payment_refresh')),
                           ),
                         ],
@@ -2800,7 +2747,7 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                     children: [
                       Text(
                         tr(context, 'bank_transfer_desc'),
-                        style: TextStyle(color: mutedColor, height: 1.5),
+                        style: const TextStyle(color: mutedColor, height: 1.5),
                       ),
                       const SizedBox(height: 18),
                       if (_bank['bank_name'] == null ||
@@ -2823,25 +2770,25 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                               const SizedBox(height: 16),
                               _detailRow(tr(context, 'bank_name'), (_bank['bank_name'] ?? '').toString()),
                               const Divider(color: Colors.white12, height: 22),
-                              Text(tr(context, 'account_holder'), style: TextStyle(color: mutedColor, fontSize: 12)),
+                              Text(tr(context, 'account_holder'), style: const TextStyle(color: mutedColor, fontSize: 12)),
                               const SizedBox(height: 6),
                               Row(
                                 children: [
                                   Expanded(
                                     child: SelectableText(
                                       (_bank['account_holder'] ?? '').toString(),
-                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
                                     ),
                                   ),
                                   IconButton(
                                     tooltip: tr(context, 'copy_account_holder'),
                                     onPressed: _copyAccountHolder,
-                                    icon: Icon(Icons.copy, color: cyanColor),
+                                    icon: const Icon(Icons.copy, color: cyanColor),
                                   ),
                                 ],
                               ),
                               const Divider(color: Colors.white12, height: 22),
-                              Text(tr(context, 'iban'), style: TextStyle(color: mutedColor, fontSize: 12)),
+                              Text(tr(context, 'iban'), style: const TextStyle(color: mutedColor, fontSize: 12)),
                               const SizedBox(height: 7),
                               Row(
                                 children: [
@@ -2849,13 +2796,13 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                     child: SelectableText(
                                       (_bank['iban'] ?? '').toString(),
                                       textDirection: TextDirection.ltr,
-                                      style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                                      style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
                                     ),
                                   ),
                                   IconButton(
                                     tooltip: tr(context, 'copy_iban'),
                                     onPressed: _copyIban,
-                                    icon: Icon(Icons.copy, color: cyanColor),
+                                    icon: const Icon(Icons.copy, color: cyanColor),
                                   ),
                                 ],
                               ),
@@ -2865,7 +2812,7 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                   Expanded(
                                     child: Text(
                                       tr(context, 'admin_whatsapp'),
-                                      style: TextStyle(color: mutedColor, fontSize: 12),
+                                      style: const TextStyle(color: mutedColor, fontSize: 12),
                                     ),
                                   ),
                                   OutlinedButton.icon(
@@ -2874,14 +2821,14 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                     label: Text(tr(context, 'whatsapp_contact')),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: const Color(0xFF35C878),
-                                      side: BorderSide(color: Color(0xFF35C878)),
+                                      side: const BorderSide(color: Color(0xFF35C878)),
                                     ),
                                   ),
                                 ],
                               ),
                               if ((_bank['transfer_instructions'] ?? '').toString().trim().isNotEmpty) ...[
                                 const Divider(color: Colors.white12, height: 22),
-                                Text(tr(context, 'payment_instructions'), style: TextStyle(color: mutedColor, fontSize: 12)),
+                                Text(tr(context, 'payment_instructions'), style: const TextStyle(color: mutedColor, fontSize: 12)),
                                 const SizedBox(height: 6),
                                 Text((_bank['transfer_instructions'] ?? '').toString()),
                               ],
@@ -2902,7 +2849,7 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                               Text(tr(context, 'choose_plan'), style: const TextStyle(fontWeight: FontWeight.bold)),
                               const SizedBox(height: 10),
                               if (availablePrices.isEmpty)
-                                Text(tr(context, 'prices_unavailable'), style: TextStyle(color: Colors.orangeAccent))
+                                Text(tr(context, 'prices_unavailable'), style: const TextStyle(color: Colors.orangeAccent))
                               else
                                 DropdownButtonFormField<String>(
                                   value: _selectedPlan,
@@ -2934,7 +2881,7 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                 const SizedBox(height: 12),
                                 Text(
                                   '${tr(context, 'amount_due')}: ${_formatPrice(selectedPrice.first['price_kurus'])}',
-                                  style: TextStyle(color: cyanColor, fontSize: 18, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(color: cyanColor, fontSize: 18, fontWeight: FontWeight.bold),
                                   textAlign: TextAlign.center,
                                 ),
                               ],
@@ -2947,7 +2894,7 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                 textDirection: TextDirection.ltr,
                                 decoration: InputDecoration(
                                   hintText: tr(context, 'your_whatsapp_hint'),
-                                  prefixIcon: Icon(Icons.phone_android),
+                                  prefixIcon: const Icon(Icons.phone_android),
                                   filled: true,
                                   fillColor: bgColor,
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -2960,12 +2907,12 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                   onPressed: _submitting || availablePrices.isEmpty ? null : _createRequest,
                                   icon: _submitting
                                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                                      : Icon(Icons.request_quote),
+                                      : const Icon(Icons.request_quote),
                                   label: Text(tr(context, 'create_payment_request')),
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              Text(tr(context, 'payment_note'), style: TextStyle(color: mutedColor, fontSize: 11, height: 1.5)),
+                              Text(tr(context, 'payment_note'), style: const TextStyle(color: mutedColor, fontSize: 11, height: 1.5)),
                             ],
                           ),
                         ),
@@ -2989,12 +2936,12 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                                 const SizedBox(height: 14),
                                 FilledButton.icon(
                                   onPressed: _openWhatsApp,
-                                  icon: Icon(Icons.chat),
+                                  icon: const Icon(Icons.chat),
                                   label: Text(tr(context, 'open_whatsapp')),
                                   style: FilledButton.styleFrom(backgroundColor: const Color(0xFF168C54)),
                                 ),
                                 const SizedBox(height: 10),
-                                Text(tr(context, 'attach_receipt_note'), style: TextStyle(color: mutedColor, fontSize: 11, height: 1.5)),
+                                Text(tr(context, 'attach_receipt_note'), style: const TextStyle(color: mutedColor, fontSize: 11, height: 1.5)),
                               ],
                             ),
                           ),
@@ -3003,16 +2950,16 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                       const SizedBox(height: 22),
                       Row(
                         children: [
-                          Expanded(child: Text(tr(context, 'payment_history'), style: TextStyle(fontWeight: FontWeight.bold))),
+                          Expanded(child: Text(tr(context, 'payment_history'), style: const TextStyle(fontWeight: FontWeight.bold))),
                           IconButton(
                             tooltip: tr(context, 'payment_refresh'),
                             onPressed: _refreshingRequests ? null : _loadRequests,
-                            icon: Icon(Icons.refresh, color: cyanColor),
+                            icon: const Icon(Icons.refresh, color: cyanColor),
                           ),
                         ],
                       ),
                       if (_requests.isEmpty)
-                        Text(tr(context, 'no_payment_requests'), style: TextStyle(color: mutedColor))
+                        Text(tr(context, 'no_payment_requests'), style: const TextStyle(color: mutedColor))
                       else
                         ..._requests.map((item) {
                           final status = item['status']?.toString();
@@ -3029,13 +2976,13 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    Expanded(child: Text(_planLabel(null, item['plan_name']?.toString()), style: TextStyle(fontWeight: FontWeight.bold))),
-                                    Text(_formatPrice(item['amount_kurus']), style: TextStyle(color: cyanColor, fontWeight: FontWeight.bold)),
+                                    Expanded(child: Text(_planLabel(null, item['plan_name']?.toString()), style: const TextStyle(fontWeight: FontWeight.bold))),
+                                    Text(_formatPrice(item['amount_kurus']), style: const TextStyle(color: cyanColor, fontWeight: FontWeight.bold)),
                                   ],
                                 ),
                                 const SizedBox(height: 7),
                                 Text(_requestStatus(status), style: TextStyle(color: _requestStatusColor(status), fontSize: 12)),
-                                Text('${tr(context, 'payment_created_at')}: ${formatSubscriptionDate(item['created_at'])}', style: TextStyle(color: mutedColor, fontSize: 11)),
+                                Text('${tr(context, 'payment_created_at')}: ${formatSubscriptionDate(item['created_at'])}', style: const TextStyle(color: mutedColor, fontSize: 11)),
                                 if (status == 'rejected' && (item['rejection_note'] ?? '').toString().isNotEmpty)
                                   Text(item['rejection_note'].toString(), style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                               ],
@@ -3052,7 +2999,7 @@ class _BankTransferScreenState extends State<BankTransferScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: Text(label, style: TextStyle(color: mutedColor, fontSize: 12))),
+        Expanded(child: Text(label, style: const TextStyle(color: mutedColor, fontSize: 12))),
         const SizedBox(width: 12),
         Flexible(child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))),
       ],
@@ -3144,7 +3091,7 @@ class HomeScreen extends StatelessWidget {
         ),
         leading: Builder(
           builder: (context) => IconButton(
-            icon: Icon(
+            icon: const Icon(
               Icons.menu,
               color: Color(0xFF00DFFF),
               size: 29,
@@ -3191,12 +3138,12 @@ class HomeScreen extends StatelessWidget {
               ),
               const Divider(color: Colors.white24),
               ListTile(
-                leading: Icon(Icons.home, color: cyanColor),
+                leading: const Icon(Icons.home, color: cyanColor),
                 title: Text(tr(context, 'home')),
                 onTap: () => Navigator.pop(context),
               ),
               ListTile(
-                leading: Icon(Icons.settings, color: cyanColor),
+                leading: const Icon(Icons.settings, color: cyanColor),
                 title: Text(tr(context, 'settings')),
                 onTap: () {
                   Navigator.pop(context);
@@ -3204,7 +3151,7 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.card_membership, color: cyanColor),
+                leading: const Icon(Icons.card_membership, color: cyanColor),
                 title: Text(tr(context, 'subscription_title')),
                 onTap: () {
                   Navigator.pop(context);
@@ -3294,41 +3241,40 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    top: 15,
-                    left: 15,
-                    right: 15,
-                    child: Text(
-                      tr(context, 'professional_system'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF8DEEFF),
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                  Positioned(
                     bottom: 18,
                     left: 15,
                     right: 15,
                     child: Column(
                       children: [
-                        const Text(
-                          'SHAMTUR SCAN',
-                          style: TextStyle(
+                        Text(
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'شام تور سكان'
+                              : 'SHAMTUR SCAN',
+                          textAlign: TextAlign.center,
+                          textDirection:
+                              Localizations.localeOf(context).languageCode == 'ar'
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 27,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 2,
+                            letterSpacing: 1,
                           ),
                         ),
-                        const Text(
-                          'ADVANCED VEHICLE DIAGNOSTICS',
-                          style: TextStyle(
+                        const SizedBox(height: 5),
+                        Text(
+                          tr(context, 'professional_system'),
+                          textAlign: TextAlign.center,
+                          textDirection:
+                              Localizations.localeOf(context).languageCode == 'ar'
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                          style: const TextStyle(
                             color: Color(0xFF00DFFF),
-                            fontSize: 11,
-                            letterSpacing: 2,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -3610,53 +3556,6 @@ class SettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             const LanguageSelector(),
-            const SizedBox(height: 18),
-            _sectionHeader(Icons.palette_outlined, tr(context, 'appearance')),
-            const SizedBox(height: 10),
-            ValueListenableBuilder<String>(
-              valueListenable: appAppearance,
-              builder: (context, selectedAppearance, _) {
-                return Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: panelColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white12),
-                  ),
-                  child: Column(
-                    children: [
-                      RadioListTile<String>(
-                        value: 'hologram',
-                        groupValue: selectedAppearance,
-                        activeColor: cyanColor,
-                        title: Text(tr(context, 'appearance_hologram')),
-                        onChanged: (value) {
-                          if (value != null) changeAppearance(value);
-                        },
-                      ),
-                      RadioListTile<String>(
-                        value: 'night',
-                        groupValue: selectedAppearance,
-                        activeColor: cyanColor,
-                        title: Text(tr(context, 'appearance_night')),
-                        onChanged: (value) {
-                          if (value != null) changeAppearance(value);
-                        },
-                      ),
-                      RadioListTile<String>(
-                        value: 'blue',
-                        groupValue: selectedAppearance,
-                        activeColor: cyanColor,
-                        title: Text(tr(context, 'appearance_blue')),
-                        onChanged: (value) {
-                          if (value != null) changeAppearance(value);
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
             const SizedBox(height: 22),
             _sectionHeader(Icons.settings, tr(context, 'connection_settings')),
             const SizedBox(height: 12),
@@ -3672,7 +3571,7 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   Text(
                     tr(context, 'select_connection'),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -3680,7 +3579,7 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     tr(context, 'connection_desc'),
-                    style: TextStyle(color: mutedColor, fontSize: 12),
+                    style: const TextStyle(color: mutedColor, fontSize: 12),
                   ),
                   const SizedBox(height: 12),
                   ValueListenableBuilder<String>(
@@ -3703,7 +3602,7 @@ class SettingsScreen extends StatelessWidget {
                             title: Text(name),
                             subtitle: Text(
                               tr(context, descriptionKey),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: mutedColor,
                                 fontSize: 11,
                               ),
@@ -3772,7 +3671,7 @@ class SettingsScreen extends StatelessWidget {
                 const Divider(color: Colors.white12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.card_membership, color: cyanColor),
+                  leading: const Icon(Icons.card_membership, color: cyanColor),
                   title: Text(tr(context, 'subscription_title')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
@@ -3785,172 +3684,6 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     );
                   },
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-
-// -----------------------------------------------------------------------------
-// RESPONSIVE, LANGUAGE-AWARE DTC HOLOGRAM HEADER
-// This is a visual header only; it does not imply a live vehicle connection.
-// -----------------------------------------------------------------------------
-
-class DtcHologramHeader extends StatelessWidget {
-  const DtcHologramHeader({super.key});
-
-  String _text(BuildContext context, String key) {
-    final language = Localizations.localeOf(context).languageCode.toLowerCase();
-
-    const translations = <String, Map<String, String>>{
-      'ar': {
-        'title': 'تشخيص أعطال المركبة',
-        'subtitle': 'نظام التشخيص الذكي',
-        'status': 'جاهز للفحص',
-      },
-      'en': {
-        'title': 'DTC DIAGNOSTICS',
-        'subtitle': 'Intelligent Vehicle Diagnostics',
-        'status': 'READY TO SCAN',
-      },
-      'tr': {
-        'title': 'ARIZA TEŞHİSİ',
-        'subtitle': 'Akıllı Araç Teşhis Sistemi',
-        'status': 'TARAMAYA HAZIR',
-      },
-    };
-
-    return translations[language]?[key] ??
-        translations['en']![key]!;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = cyanColor;
-    final secondary = purpleColor;
-
-    return Container(
-      height: 178,
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            panelColor,
-            bgColor,
-            Color.lerp(bgColor, secondary, 0.18)!,
-          ],
-        ),
-        border: Border.all(
-          color: accent.withOpacity(0.55),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withOpacity(0.13),
-            blurRadius: 22,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(19),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              right: -35,
-              top: -55,
-              child: Container(
-                width: 170,
-                height: 170,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: secondary.withOpacity(0.25),
-                    width: 2,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: -45,
-              bottom: -75,
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: accent.withOpacity(0.20),
-                    width: 2,
-                  ),
-                ),
-              ),
-            ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.directions_car_filled_rounded,
-                  size: 65,
-                  color: accent,
-                  shadows: [
-                    Shadow(
-                      color: accent.withOpacity(0.85),
-                      blurRadius: 22,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  _text(context, 'title'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.7,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  _text(context, 'subtitle'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: mutedColor,
-                    fontSize: 11,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accent.withOpacity(0.10),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: accent.withOpacity(0.45),
-                    ),
-                  ),
-                  child: Text(
-                    _text(context, 'status'),
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -4237,9 +3970,6 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const DtcHologramHeader(),
-
-            const SizedBox(height: 16),
             _sectionHeader(Icons.bluetooth_searching, diagnosticText(context, 'obd_connection')),
             const SizedBox(height: 12),
             Container(
@@ -4303,13 +4033,13 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
                   ],
                   if (_message != null) ...[
                     const SizedBox(height: 10),
-                    Text(_message!, style: TextStyle(color: mutedColor, fontSize: 12)),
+                    Text(_message!, style: const TextStyle(color: mutedColor, fontSize: 12)),
                   ],
                   if (isConnected) ...[
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: _disconnect,
-                      icon: Icon(Icons.link_off),
+                      icon: const Icon(Icons.link_off),
                       label: Text(diagnosticText(context, 'disconnect')),
                     ),
                   ],
@@ -4358,7 +4088,7 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
                         )),
                     const Divider(color: Colors.white12, height: 25),
                     Text(diagnosticText(context, 'wifi_tcp'),
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _wifiHostController,
@@ -4386,13 +4116,13 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
                     const SizedBox(height: 10),
                     FilledButton.icon(
                       onPressed: _connecting ? null : _connectWifi,
-                      icon: Icon(Icons.wifi),
+                      icon: const Icon(Icons.wifi),
                       label: Text(diagnosticText(context, 'connect')),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       diagnosticText(context, 'ble_note'),
-                      style: TextStyle(color: mutedColor, fontSize: 11, height: 1.5),
+                      style: const TextStyle(color: mutedColor, fontSize: 11, height: 1.5),
                     ),
                   ],
                 ),
@@ -4418,7 +4148,7 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
                   onPressed: !_engine.ecuResponding || _readingVin ? null : _readVin,
                   icon: _readingVin
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Icon(Icons.directions_car, color: cyanColor),
+                      : const Icon(Icons.directions_car, color: cyanColor),
                 ),
               ],
             ),
@@ -4434,7 +4164,7 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
                       ? diagnosticText(context, 'no_codes_found')
                       : diagnosticText(context, 'connect_first'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: mutedColor),
+                  style: const TextStyle(color: mutedColor),
                 ),
               )
             else ...[
@@ -4452,13 +4182,13 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
                         Icon(Icons.warning_amber, color: item.pending ? Colors.orangeAccent : Colors.redAccent),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(item.code, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          child: Text(item.code, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                         ),
                         Text(
                           item.pending
                               ? diagnosticText(context, 'pending_codes')
                               : diagnosticText(context, 'stored_codes'),
-                          style: TextStyle(color: mutedColor, fontSize: 11),
+                          style: const TextStyle(color: mutedColor, fontSize: 11),
                         ),
                       ],
                     ),
@@ -4484,7 +4214,7 @@ class _DtcDiagnosticsScreenState extends State<DtcDiagnosticsScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: Text(label, style: TextStyle(color: mutedColor, fontSize: 12))),
+        Expanded(child: Text(label, style: const TextStyle(color: mutedColor, fontSize: 12))),
         const SizedBox(width: 10),
         Flexible(child: Text(value, textDirection: TextDirection.ltr, textAlign: TextAlign.end,
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
@@ -4623,13 +4353,13 @@ class _LiveDataScreenState extends State<LiveDataScreen> {
               if (_lastUpdated != null)
                 Text(
                   '${_lastUpdated!.toLocal().hour.toString().padLeft(2, '0')}:${_lastUpdated!.toLocal().minute.toString().padLeft(2, '0')}:${_lastUpdated!.toLocal().second.toString().padLeft(2, '0')}',
-                  style: TextStyle(color: mutedColor, fontSize: 11),
+                  style: const TextStyle(color: mutedColor, fontSize: 11),
                 ),
               const SizedBox(height: 14),
               if (_values.isEmpty && !_reading)
                 FilledButton.icon(
                   onPressed: _refresh,
-                  icon: Icon(Icons.play_arrow),
+                  icon: const Icon(Icons.play_arrow),
                   label: Text(diagnosticText(context, 'refresh_live')),
                 ),
               ..._values.map((item) => Container(
@@ -4642,7 +4372,7 @@ class _LiveDataScreenState extends State<LiveDataScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.monitor_heart, color: cyanColor),
+                        const Icon(Icons.monitor_heart, color: cyanColor),
                         const SizedBox(width: 12),
                         Expanded(child: Text(_nameForPid(item.pid))),
                         const SizedBox(width: 10),
@@ -4650,7 +4380,7 @@ class _LiveDataScreenState extends State<LiveDataScreen> {
                           child: Text(
                             _displayValue(item),
                             textAlign: TextAlign.end,
-                            style: TextStyle(color: cyanColor, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: cyanColor, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -4753,7 +4483,7 @@ class _InfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(color: mutedColor, fontSize: 13),
+            style: const TextStyle(color: mutedColor, fontSize: 13),
           ),
         ),
         Flexible(
@@ -4787,12 +4517,12 @@ class PlaceholderScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.construction, color: cyanColor, size: 48),
+              const Icon(Icons.construction, color: cyanColor, size: 48),
               const SizedBox(height: 16),
               Text(
                 tr(context, titleKey),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
@@ -4801,7 +4531,7 @@ class PlaceholderScreen extends StatelessWidget {
               Text(
                 tr(context, 'under_development'),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: mutedColor, height: 1.5),
+                style: const TextStyle(color: mutedColor, height: 1.5),
               ),
             ],
           ),
