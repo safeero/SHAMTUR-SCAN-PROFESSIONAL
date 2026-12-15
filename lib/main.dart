@@ -3019,9 +3019,15 @@ class HomeScreen extends StatelessWidget {
     (key: 'dtc', icon: Icons.car_repair, color: Color(0xFFFF563D)),
     (key: 'live', icon: Icons.monitor_heart, color: Color(0xFF00DFFF)),
     (key: 'ev', icon: Icons.battery_charging_full, color: Color(0xFF45FF70)),
-    (key: 'reports', icon: Icons.description, color: Color(0xFFB66CFF)),
     (key: 'ecu', icon: Icons.memory, color: Color(0xFF00CFFF)),
-    (key: 'service', icon: Icons.build, color: Color(0xFFFFB52E)),
+    (key: 'abs', icon: Icons.tire_repair, color: Color(0xFFFFB52E)),
+    (key: 'airbag', icon: Icons.health_and_safety, color: Color(0xFFFF6688)),
+    (key: 'bcm', icon: Icons.electrical_services, color: Color(0xFF9C8CFF)),
+    (key: 'tcu', icon: Icons.settings_input_component, color: Color(0xFF53C8FF)),
+    (key: 'key', icon: Icons.key, color: Color(0xFFFFD166)),
+    (key: 'service', icon: Icons.build_circle, color: Color(0xFFFFB52E)),
+    (key: 'reports', icon: Icons.description, color: Color(0xFFB66CFF)),
+    (key: 'history', icon: Icons.history, color: Color(0xFF6ED6B5)),
   ];
 
   void openModule(BuildContext context, String key) {
@@ -3043,7 +3049,7 @@ class HomeScreen extends StatelessWidget {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => PlaceholderScreen(titleKey: key),
+          builder: (_) => ModuleWorkspaceScreen(moduleKey: key),
         ),
       );
     }
@@ -4501,6 +4507,176 @@ class _InfoRow extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // OTHER MODULES
 // -----------------------------------------------------------------------------
+
+class ModuleWorkspaceScreen extends StatelessWidget {
+  const ModuleWorkspaceScreen({super.key, required this.moduleKey});
+
+  final String moduleKey;
+
+  List<String> _features(String language) {
+    final Map<String, Map<String, List<String>>> data = {
+      'ev': {
+        'ar': ['حالة نظام البطارية', 'جهد البطارية وحزم الخلايا', 'درجات حرارة البطارية', 'معلومات وحدة إدارة البطارية BMS'],
+        'en': ['Battery system status', 'Battery and cell-pack voltage', 'Battery temperatures', 'Battery Management System (BMS)'],
+        'tr': ['Batarya sistemi durumu', 'Batarya ve hücre paketi voltajı', 'Batarya sıcaklıkları', 'Batarya Yönetim Sistemi (BMS)'],
+      },
+      'ecu': {
+        'ar': ['معلومات وحدة التحكم ECU', 'معرّف البرنامج والمعايرة', 'قراءة معلومات وحدة التحكم', 'إجراءات البرمجة بعد التحقق من التوافق'],
+        'en': ['ECU identification', 'Software and calibration ID', 'Read control-unit information', 'Programming workflow after compatibility checks'],
+        'tr': ['ECU kimlik bilgileri', 'Yazılım ve kalibrasyon kimliği', 'Kontrol ünitesi bilgilerini oku', 'Uyumluluk kontrolünden sonra programlama'],
+      },
+      'abs': {
+        'ar': ['قراءة أعطال ABS / ESP', 'بيانات سرعة العجلات', 'حالة حساسات الفرامل', 'معلومات وحدة التحكم بالثبات'],
+        'en': ['Read ABS / ESP faults', 'Wheel-speed data', 'Brake sensor status', 'Stability control module information'],
+        'tr': ['ABS / ESP arızalarını oku', 'Tekerlek hız verileri', 'Fren sensörü durumu', 'Denge kontrol modülü bilgileri'],
+      },
+      'airbag': {
+        'ar': ['قراءة حالة نظام الوسائد الهوائية', 'أعطال وحدة SRS', 'معلومات حساسات التصادم', 'حالة النظام وسجل التحذيرات'],
+        'en': ['Airbag system status', 'SRS control-unit faults', 'Crash sensor information', 'System status and warning history'],
+        'tr': ['Hava yastığı sistemi durumu', 'SRS kontrol ünitesi arızaları', 'Çarpışma sensörü bilgileri', 'Sistem durumu ve uyarı geçmişi'],
+      },
+      'bcm': {
+        'ar': ['معلومات وحدة التحكم بالهيكل', 'حالة الإضاءة', 'الأبواب والنوافذ', 'حالة المدخلات والمخرجات'],
+        'en': ['Body control module information', 'Lighting status', 'Doors and windows', 'Input and output status'],
+        'tr': ['Gövde kontrol modülü bilgileri', 'Aydınlatma durumu', 'Kapılar ve camlar', 'Giriş ve çıkış durumu'],
+      },
+      'tcu': {
+        'ar': ['معلومات وحدة ناقل الحركة', 'أعطال ناقل الحركة', 'بيانات حرارة وسرعة الناقل', 'حالة الاتصال بوحدة TCU'],
+        'en': ['Transmission control information', 'Transmission trouble codes', 'Transmission temperature and speed data', 'TCU communication status'],
+        'tr': ['Şanzıman kontrol bilgileri', 'Şanzıman arıza kodları', 'Şanzıman sıcaklık ve hız verileri', 'TCU iletişim durumu'],
+      },
+      'key': {
+        'ar': ['التعرّف على نظام المفتاح', 'حالة مانع التشغيل Immobilizer', 'معلومات المفاتيح المسجلة', 'إجراءات المطابقة وفق دعم الشركة'],
+        'en': ['Identify key system', 'Immobilizer status', 'Registered key information', 'Key adaptation where manufacturer support exists'],
+        'tr': ['Anahtar sistemini tanı', 'İmmobilizer durumu', 'Kayıtlı anahtar bilgileri', 'Üretici desteği olan araçlarda anahtar eşleştirme'],
+      },
+      'service': {
+        'ar': ['إعادة ضبط الصيانة', 'خدمة زيت المحرك', 'إجراءات الفرامل والصيانة', 'وظائف الخدمة المدعومة من السيارة'],
+        'en': ['Maintenance reset', 'Engine oil service', 'Brake and maintenance procedures', 'Vehicle-supported service functions'],
+        'tr': ['Bakım sıfırlama', 'Motor yağı servisi', 'Fren ve bakım işlemleri', 'Araç tarafından desteklenen servis işlevleri'],
+      },
+      'reports': {
+        'ar': ['تقارير فحص DTC', 'ملخص بيانات المركبة', 'تاريخ ووقت الفحص', 'تصدير التقرير بعد توفر نتائج فعلية'],
+        'en': ['DTC scan reports', 'Vehicle data summary', 'Scan date and time', 'Export reports when real results are available'],
+        'tr': ['DTC tarama raporları', 'Araç veri özeti', 'Tarama tarihi ve saati', 'Gerçek sonuçlar alındığında raporu dışa aktar'],
+      },
+      'history': {
+        'ar': ['سجل عمليات الفحص', 'سجل الاتصال بالمحول', 'ملخص الجلسات السابقة', 'لا تظهر جلسات قبل حفظ نتائج فعلية'],
+        'en': ['Diagnostic scan history', 'Adapter connection history', 'Previous session summaries', 'No sessions appear until real results are saved'],
+        'tr': ['Teşhis tarama geçmişi', 'Adaptör bağlantı geçmişi', 'Önceki oturum özetleri', 'Gerçek sonuçlar kaydedilene kadar oturum görünmez'],
+      },
+    };
+    return data[moduleKey]?[language] ?? data[moduleKey]?['en'] ?? const [];
+  }
+
+  String _description(String language) {
+    final descriptions = {
+      'ar': 'واجهة الوحدة جاهزة. يتطلب عرض البيانات وتنفيذ الأوامر اتصالاً متوافقاً ودعماً خاصاً بطراز السيارة ووحدة التحكم.',
+      'en': 'The module interface is ready. Reading data and executing commands require a compatible connection and support for the vehicle and control-unit model.',
+      'tr': 'Modül arayüzü hazır. Veri okumak ve komut çalıştırmak için uyumlu bağlantı ve araç/kontrol ünitesi desteği gerekir.',
+    };
+    return descriptions[language] ?? descriptions['en']!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final language = Localizations.localeOf(context).languageCode;
+    final isArabic = language == 'ar';
+    final features = _features(language);
+    final isHistory = moduleKey == 'history';
+    final isReports = moduleKey == 'reports';
+    return Scaffold(
+      backgroundColor: bgColor,
+      appBar: AppBar(
+        title: Text(tr(context, moduleKey)),
+        backgroundColor: bgColor,
+        foregroundColor: Colors.white,
+      ),
+      body: Directionality(
+        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF102A45), Color(0xFF17152F)],
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: cyanColor.withOpacity(0.55)),
+                boxShadow: [BoxShadow(color: cyanColor.withOpacity(0.10), blurRadius: 22)],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    const Icon(Icons.auto_awesome, color: cyanColor),
+                    const SizedBox(width: 8),
+                    Text(isArabic ? 'SHAMTUR • وحدة احترافية' : 'SHAMTUR • PROFESSIONAL MODULE',
+                      style: const TextStyle(color: cyanColor, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                  ]),
+                  const SizedBox(height: 14),
+                  Text(tr(context, moduleKey), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Colors.white)),
+                  const SizedBox(height: 9),
+                  Text(_description(language), style: const TextStyle(color: mutedColor, height: 1.55)),
+                  const SizedBox(height: 15),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                    decoration: BoxDecoration(color: const Color(0xFF302719), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.orangeAccent.withOpacity(.5))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.lock_outline, color: Colors.orangeAccent, size: 16),
+                      const SizedBox(width: 7),
+                      Text(isArabic ? 'بانتظار دعم الاتصال وبيانات السيارة' : language == 'tr' ? 'Bağlantı ve araç verileri bekleniyor' : 'Awaiting vehicle connection and data',
+                        style: const TextStyle(color: Colors.orangeAccent, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            _sectionHeader(Icons.grid_view_rounded, isArabic ? 'وظائف الوحدة' : language == 'tr' ? 'MODÜL İŞLEVLERİ' : 'MODULE FUNCTIONS'),
+            const SizedBox(height: 12),
+            ...features.asMap().entries.map((entry) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white12)),
+              child: Row(children: [
+                Container(width: 34, height: 34, decoration: BoxDecoration(color: cyanColor.withOpacity(.10), borderRadius: BorderRadius.circular(10)),
+                  child: Center(child: Text('${entry.key + 1}', style: const TextStyle(color: cyanColor, fontWeight: FontWeight.bold)))),
+                const SizedBox(width: 12),
+                Expanded(child: Text(entry.value, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.35))),
+                const Icon(Icons.lock_outline, color: mutedColor, size: 18),
+              ]),
+            )),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(15), border: Border.all(color: purpleColor.withOpacity(.45))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [const Icon(Icons.info_outline, color: cyanColor), const SizedBox(width: 8),
+                  Text(isArabic ? 'حالة الوحدة' : language == 'tr' ? 'Modül durumu' : 'Module status', style: const TextStyle(fontWeight: FontWeight.bold))]),
+                const SizedBox(height: 9),
+                Text(
+                  isHistory
+                    ? (isArabic ? 'لا يوجد سجل محفوظ حالياً.' : language == 'tr' ? 'Henüz kaydedilmiş geçmiş yok.' : 'There are no saved sessions yet.')
+                    : isReports
+                      ? (isArabic ? 'ستظهر التقارير بعد إتمام فحص حقيقي وحفظ نتائجه.' : language == 'tr' ? 'Raporlar gerçek bir tarama tamamlanıp sonuçlar kaydedildiğinde görünür.' : 'Reports will appear after a real scan is completed and its results are saved.')
+                      : tr(context, 'under_development'),
+                  style: const TextStyle(color: mutedColor, height: 1.5),
+                ),
+                const SizedBox(height: 10),
+                const Text('OBD-II / VCI • Manufacturer-specific support required', style: TextStyle(color: mutedColor, fontSize: 10)),
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class PlaceholderScreen extends StatelessWidget {
   const PlaceholderScreen({super.key, required this.titleKey});
